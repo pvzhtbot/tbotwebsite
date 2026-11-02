@@ -1,8 +1,10 @@
 import logging
-
+from django.http import QueryDict
 from django.db import DatabaseError
-from django.views.decorators.csrf import csrf_exempt
-
+from ...utils.deck_versions import (
+    capture_deck_snapshot,
+    record_deck_version,
+)
 from rest_framework import status
 from rest_framework.decorators import (
     api_view,
@@ -17,12 +19,13 @@ from rest_framework.response import Response
 from ...models import (
     LegacyDecklist,
     WebCards,
+    DeckVersion
 )
 
 from ...serializers import (
     AdminLegacyDeckSerializer,
 )
-
+from django.db import DatabaseError, transaction
 from ..helpers import (
     owner_required,
     include_error_detail,
@@ -33,7 +36,13 @@ from ..helpers import (
     TARGET_CARD_RATIO_TOTAL,
 )
 
+def get_mutable_request_data(request):
+    data = QueryDict("", mutable=True)
 
+    for key, values in request.data.lists():
+        data.setlist(key, values)
+
+    return data
 logger = logging.getLogger(__name__)
 
 SIDE_VALIDATION_ERROR = "Side must be Plants or Zombies."
@@ -430,28 +439,48 @@ def process_legacy_deck_image(request, data, deckid, required):
         return None, None
 
     try:
-        image_url = save_deck_image(
-            uploaded_image,
-            deckid=deckid,
-            deck_name=data.get("name") or deckid,
-            legacy=True,
-            side=data.get("side"),
+        logger.info(
+            "LEGACY IMAGE UPLOAD: deckid=%s side=%r name=%r legacy=True",
+            deckid,
+            data.get("side"),
+            data.get("name"),
         )
+
+        image_url = save_deck_image(
+    uploaded_image,
+    deckid=deckid,
+    deck_name=data.get("name") or deckid,
+    legacy=True,
+    side=data.get("side"),
+    hero=data.get("hero"),
+)
+
+        logger.info(
+            "LEGACY IMAGE UPLOAD RESULT: deckid=%s image_url=%s",
+            deckid,
+            image_url,
+        )
+
         data["image"] = image_url
         return uploaded_image, None
+
     except ValueError as exc:
         return None, Response(
             {"error": str(exc)},
             status=status.HTTP_400_BAD_REQUEST,
         )
+
     except Exception as exc:
         logger.exception("Unable to save legacy deck image.")
+
         payload = {
             "error": "Unable to save uploaded image.",
             "error_type": exc.__class__.__name__,
         }
+
         if include_error_detail():
             payload["detail"] = str(exc)
+
         return None, Response(
             payload,
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -500,7 +529,7 @@ def create_legacy_deck_record(data, deckid):
 
 
 def create_admin_legacy_decklist(request):
-    data = request.data.copy()
+    data = get_mutable_request_data(request)
     error_response = validate_legacy_deck_fields(data)
     if error_response:
         return error_response
@@ -614,75 +643,90 @@ def save_legacy_deck_update(deck, data, deckid):
     )
 
 
+
+
 @api_view(["PATCH"])
 @owner_required
 @parser_classes([MultiPartParser, FormParser])
 def admin_legacy_decklist_update(request, deckid):
     deck, error_response = get_legacy_deck_for_update(deckid)
+
     if error_response:
         return error_response
 
-    data = request.data.copy()
-    error_response = prepare_legacy_deck_update(data, deck, deckid)
+    snapshot = capture_deck_snapshot(deck, "legacy")
+
+    data = get_mutable_request_data(request)
+
+    error_response = prepare_legacy_deck_update(
+        data,
+        deck,
+        deckid,
+    )
+
     if error_response:
         return error_response
 
     uploaded_image, error_response = process_legacy_deck_image(
-        request, data, deckid, required=False,
+        request,
+        data,
+        deckid,
+        required=False,
     )
+
     if error_response:
         return error_response
 
-    remove_image = str(data.get("remove_image", "")).lower() in {
-        "1", "true", "yes", "on",
-    }
+    remove_image = str(
+        data.get("remove_image", "")
+    ).lower() in {"1", "true", "yes", "on"}
+
     if remove_image and not uploaded_image:
         data["image"] = ""
 
-    return save_legacy_deck_update(deck, data, deckid)
+    response = save_legacy_deck_update(
+        deck,
+        data,
+        deckid,
+    )
 
+    if response.status_code != status.HTTP_200_OK:
+        return response
+
+    updated_deck = LegacyDecklist.objects.get(deckid=deckid)
+
+    record_deck_version(
+        snapshot,
+        updated_deck,
+        "legacy",
+    )
+
+    return response
 
 @api_view(["DELETE"])
 @owner_required
-def admin_legacy_decklist_delete(
-    request,
-    deckid,
-):
-
+def admin_legacy_decklist_delete(request, deckid):
     try:
-        deck = LegacyDecklist.objects.get(
-            deckid=deckid
-        )
+        with transaction.atomic():
+            deck = LegacyDecklist.objects.get(deckid=deckid)
+
+            versions = list(
+                DeckVersion.objects.filter(
+                    source_type="legacy",
+                    deck_id=str(deckid),
+                )
+            )
+
+            for version in versions:
+                version.delete()
+
+            deck.delete()
 
     except LegacyDecklist.DoesNotExist:
         return Response(
-            {
-                "error": "Legacy decklist not found."
-            },
+            {"error": "Legacy decklist not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
-
-    except DatabaseError as exc:
-        logger.exception(
-            "Unable to retrieve legacy decklist %s for deletion",
-            deckid,
-        )
-
-        payload = {
-            "error": DB_FAILED,
-            "error_type": exc.__class__.__name__,
-        }
-
-        if include_error_detail():
-            payload["detail"] = str(exc)
-
-        return Response(
-            payload,
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
-
-    try:
-        deck.delete()
 
     except DatabaseError as exc:
         logger.exception(
@@ -703,10 +747,30 @@ def admin_legacy_decklist_delete(
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
+    except Exception as exc:
+        logger.exception(
+            "Unexpected error deleting legacy decklist %s",
+            deckid,
+        )
+
+        payload = {
+            "error": "Unable to delete legacy decklist.",
+            "error_type": exc.__class__.__name__,
+        }
+
+        if include_error_detail():
+            payload["detail"] = str(exc)
+
+        return Response(
+            payload,
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
     return Response(
         {
             "success": True,
             "deleted": deckid,
+            "versions_deleted": len(versions),
         },
         status=status.HTTP_200_OK,
     )

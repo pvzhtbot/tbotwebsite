@@ -4,7 +4,8 @@ import Select from "react-select";
 
 import { calculateDeckCost } from "../../utils/deckCost";
 
-import "../../css/modals/deckModal.css";
+import "../../css/deck/deckModal.css";
+import "../../css/deck/formControls.css";
 
 import CardRatioEditor from "../admin/cardRatioEditor";
 import DatePicker from "../admin/datePicker";
@@ -43,6 +44,9 @@ function AddDeckModal({
   onClose,
   onComplete,
   isAdmin = false,
+  historicalVersion = false,
+  onCreateVersion,
+  initialDeck = null,
 }) {
   const [saving, setSaving] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -68,7 +72,59 @@ function AddDeckModal({
     archetypeSelected: [],
     cardsSelected: [],
   });
+  useEffect(() => {
+    if (!open || !historicalVersion || !initialDeck) {
+      return;
+    }
 
+    const getSelectedOptions = (value, options) => {
+      const normalizedValue = String(value || "").toLowerCase();
+
+      if (!normalizedValue) {
+        return [];
+      }
+
+      return options.filter((option) => {
+        const optionValue = String(option.value || "").toLowerCase();
+        const optionLabel = String(option.label || "").toLowerCase();
+
+        return (
+          normalizedValue.includes(optionValue) ||
+          normalizedValue.includes(optionLabel)
+        );
+      });
+    };
+
+    const categorySelected = getSelectedOptions(
+      initialDeck.category,
+      CATEGORY_OPTIONS,
+    );
+
+    const archetypeSelected = getSelectedOptions(
+      initialDeck.archetype,
+      ARCHETYPE_OPTIONS,
+    );
+
+    setForm({
+      name: initialDeck.name || "",
+      hero: initialDeck.hero || "",
+      side: normalizeSide(initialDeck.side || ""),
+      category: initialDeck.category || "",
+      archetype: initialDeck.archetype || "",
+      description: initialDeck.description || "",
+      image: "",
+      image_file: null,
+      creator: initialDeck.creator || "",
+      inspiration: initialDeck.inspiration || "",
+      optimization: initialDeck.optimization || "",
+      suggested_date: "",
+      deck_doc: "",
+      cards: "",
+      categorySelected,
+      archetypeSelected,
+      cardsSelected: [],
+    });
+  }, [open, historicalVersion, initialDeck]);
   useEffect(() => {
     if (!open) {
       return;
@@ -507,12 +563,20 @@ function AddDeckModal({
   };
 
   const handleSave = async () => {
-    if (typeof onAdd !== "function") {
-      console.error("onAdd was not provided.");
+    const saveHandler = historicalVersion ? onCreateVersion : onAdd;
+
+    if (typeof saveHandler !== "function") {
+      console.error(
+        historicalVersion
+          ? "onCreateVersion was not provided."
+          : "onAdd was not provided.",
+      );
 
       setValidationError({
         field: "save",
-        message: "Unable to add deck.",
+        message: historicalVersion
+          ? "Unable to create historical version."
+          : "Unable to add deck.",
       });
 
       return;
@@ -582,7 +646,7 @@ function AddDeckModal({
         cards: cardOptionsToRatioLines(form.cardsSelected),
       };
 
-      const result = await onAdd(payload);
+      const result = await saveHandler(payload);
 
       if (!result) {
         return;
@@ -673,7 +737,13 @@ function AddDeckModal({
                   onClick={handleSave}
                   disabled={saving}
                 >
-                  {saving ? "Adding..." : "Add Deck"}
+                  {saving
+                    ? historicalVersion
+                      ? "Creating..."
+                      : "Adding..."
+                    : historicalVersion
+                      ? "Create Historical Version"
+                      : "Add Deck"}
                 </button>
               </div>
 
@@ -721,7 +791,7 @@ function AddDeckModal({
                       placeholder="Select side..."
                       isClearable
                       styles={selectStyles}
-                      isDisabled={saving}
+                      isDisabled={saving || historicalVersion}
                     />
 
                     {fieldError("side") && (
@@ -748,7 +818,7 @@ function AddDeckModal({
                           : "Select side first..."
                       }
                       isClearable
-                      isDisabled={!normalizedFormSide || saving}
+                      isDisabled={!normalizedFormSide || saving || historicalVersion}
                       isSearchable
                       styles={selectStyles}
                     />

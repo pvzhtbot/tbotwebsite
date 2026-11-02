@@ -624,10 +624,12 @@ function AdminLegacyDecks() {
                   <DeckCard
                     decklist={deck}
                     admin
+                    legacy
                     allCards={allCards}
                     onSave={handleSave}
                     onDelete={handleDelete}
                     editSaving={editSaving}
+                    versionSource="legacy"
                   />
                 </div>
               );

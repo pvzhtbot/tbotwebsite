@@ -6,6 +6,14 @@ from ..views.admin.decks import (
     admin_decklist_update,
     admin_decklists,
 )
+from ..views.decks.deck_versions import (
+    deck_version_list,
+    deck_version_upload,
+    deck_version_restore,
+    deck_version_update,
+    deck_version_delete,
+)
+
 from ..views.admin.site_updates import (
     admin_site_update_create,
     admin_site_update_delete,
@@ -129,4 +137,30 @@ urlpatterns = [
         admin_keep_or_scrap_image_upload,
         name="admin-keep-or-scrap-image-upload",
     ),
+    path(
+    "deck-versions/<str:source>/<str:deck_id>/",
+    deck_version_list,
+    name="deck_version_list",
+),
+path(
+    "deck-versions/<str:source>/<str:deck_id>/upload/",
+    deck_version_upload,
+    name="deck_version_upload",
+),
+path(
+    "deck-versions/<str:source>/<str:deck_id>/<int:version_id>/restore/",
+    deck_version_restore,
+    name="deck_version_restore",
+),
+path(
+    "deck-versions/<str:source>/<str:deck_id>/<int:version_id>/",
+    deck_version_update,
+    name="deck_version_update",
+),
+path(
+    "deck-versions/<str:source>/<str:deck_id>/<int:version_id>/delete/",
+    deck_version_delete,
+    name="deck_version_delete",
+),
+
 ]

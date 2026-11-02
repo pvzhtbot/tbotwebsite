@@ -1,0 +1,285 @@
+.deck-card-image-only {
+  position: relative;
+  width: 100%;
+  max-width: 260px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+}
+
+.deck-listing-card {
+  --hero-color-1: #15181b;
+  --hero-color-2: #15181b;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  overflow: hidden;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--hero-color-1) 35%, #15181b) 0%,
+    color-mix(in srgb, var(--hero-color-1) 20%, #15181b) 45%,
+    color-mix(in srgb, var(--hero-color-2) 20%, #15181b) 55%,
+    color-mix(in srgb, var(--hero-color-2) 35%, #15181b) 100%
+  );
+  border: 1px solid #23272b;
+  border-radius: 12px;
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.deck-listing-card:hover {
+  transform: translateY(-5px);
+  border-color: #8fe38b;
+  box-shadow:
+    0 0 0 1px rgba(143, 227, 139, 0.35),
+    0 0 18px rgba(143, 227, 139, 0.18),
+    0 14px 32px rgba(0, 0, 0, 0.4);
+}
+
+.deck-listing-card:focus-visible {
+  outline: 2px solid #8fe38b;
+  outline-offset: 3px;
+}
+
+.deck-listing-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 8px 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.deck-listing-info h3 {
+  margin: 0 0 8px;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  overflow-wrap: break-word;
+}
+
+.deck-listing-info p {
+  margin: 0;
+  color: #d5dde4;
+  line-height: 1.4;
+  font-size: 1.3rem;
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.deck-listing-info p > span {
+  color: #8fe38b;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.creator-field {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.creator-field .field-label {
+  color: #8fe38b;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.creator-field .creator-value {
+  color: #d5dde4;
+  font-weight: 400;
+  font-size: 1.2rem;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.deck-card-image-only img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 8px;
+}
+
+.view-details-btn {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #222;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.view-details-btn:hover {
+  opacity: 0.95;
+}
+
+@media (max-width: 980px) {
+  .deck-listing-card {
+    grid-template-columns: minmax(130px, 43%) minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px;
+    align-items: start;
+  }
+
+  .deck-listing-info {
+    gap: 6px;
+    padding: 2px 4px 2px 0;
+  }
+
+  .deck-listing-info h3 {
+    font-size: 1.35rem;
+  }
+
+  .deck-listing-info p {
+    font-size: 1rem;
+  }
+
+  .creator-field .creator-value {
+    font-size: 1rem;
+  }
+
+  .view-details-btn {
+    margin-top: 6px;
+    padding: 7px 10px;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .deck-listing-card {
+    grid-template-columns: minmax(116px, 39%) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .deck-listing-info h3 {
+    font-size: 1.2rem;
+  }
+
+  .deck-listing-info p {
+    font-size: 0.95rem;
+  }
+
+  .creator-field .creator-value {
+    font-size: 0.95rem;
+  }
+}
+
+.hero-red-green {
+  --hero-color-1: #d94b4b;
+  --hero-color-2: #4caf50;
+}
+
+.hero-green-yellow {
+  --hero-color-1: #4caf50;
+  --hero-color-2: #e0c341;
+}
+
+.hero-green-brown {
+  --hero-color-1: #4caf50;
+  --hero-color-2: #8b6b45;
+}
+
+.hero-green-gray {
+  --hero-color-1: #4caf50;
+  --hero-color-2: #8b949e;
+}
+
+.hero-red-gray {
+  --hero-color-1: #d94b4b;
+  --hero-color-2: #8b949e;
+}
+
+.hero-gray-yellow {
+  --hero-color-1: #8b949e;
+  --hero-color-2: #e0c341;
+}
+
+.hero-red-yellow {
+  --hero-color-1: #d94b4b;
+  --hero-color-2: #e0c341;
+}
+
+.hero-red-brown {
+  --hero-color-1: #d94b4b;
+  --hero-color-2: #8b6b45;
+}
+
+.hero-brown-yellow {
+  --hero-color-1: #8b6b45;
+  --hero-color-2: #e0c341;
+}
+
+.hero-brown-gray {
+  --hero-color-1: #8b6b45;
+  --hero-color-2: #8b949e;
+}
+
+.hero-black-blue {
+  --hero-color-1: #292929;
+  --hero-color-2: #3f73b9;
+}
+
+.hero-blue-purple {
+  --hero-color-1: #3f73b9;
+  --hero-color-2: #8b5fc7;
+}
+
+.hero-pink-black {
+  --hero-color-1: #d96fae;
+  --hero-color-2: #292929;
+}
+
+.hero-pink-blue {
+  --hero-color-1: #d96fae;
+  --hero-color-2: #3f73b9;
+}
+
+.hero-black-purple {
+  --hero-color-1: #292929;
+  --hero-color-2: #8b5fc7;
+}
+
+.hero-orange-black {
+  --hero-color-1: #d8873c;
+  --hero-color-2: #292929;
+}
+
+.hero-pink-purple {
+  --hero-color-1: #d96fae;
+  --hero-color-2: #8b5fc7;
+}
+
+.hero-pink-orange {
+  --hero-color-1: #d96fae;
+  --hero-color-2: #d8873c;
+}
+
+.hero-orange-blue {
+  --hero-color-1: #d8873c;
+  --hero-color-2: #3f73b9;
+}
+
+.hero-orange-purple {
+  --hero-color-1: #d8873c;
+  --hero-color-2: #8b5fc7;
+}

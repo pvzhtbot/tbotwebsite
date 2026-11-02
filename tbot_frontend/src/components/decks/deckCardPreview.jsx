@@ -1,4 +1,31 @@
 import { formatCost, hasValue } from "../../utils/deckCardHelpers";
+function removeBudgetCost(name) {
+  return String(name || "").replace(/\s+\d+$/, "").trim();
+}
+const ARCHETYPE_ICONS = {
+  aggro: "⚡",
+  combo: "🧩",
+  midrange: "⚖️",
+  control: "🛡️",
+  tempo: "🏃",
+};
+
+const CATEGORY_ICONS = {
+  budget: "💵",
+  competitive: "🏆",
+  ladder: "🪜",
+  meme: "😂",
+};
+
+function getDeckBadges(deck) {
+  const category = String(deck.category || "").toLowerCase().trim();
+  const archetype = String(deck.archetype || "").toLowerCase().trim();
+
+  return [
+    CATEGORY_ICONS[category],
+    ARCHETYPE_ICONS[archetype],
+  ].filter(Boolean);
+}
 function getTutorialType(url) {
   const value = String(url || "").toLowerCase();
 
@@ -116,7 +143,7 @@ function DeckCardPreview({
 
       <div className="deck-listing-info">
         <h3>
-          {deck.name || "Untitled Deck"}
+          {removeBudgetCost(deck.name) || "Untitled Deck"}
 
           {hasValue(deck.deck_doc) && (
             <a

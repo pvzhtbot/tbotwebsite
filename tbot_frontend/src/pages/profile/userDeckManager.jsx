@@ -757,6 +757,9 @@ function UserDeckManager() {
                 <DeckCard
                   decklist={deck}
                   admin
+                  isUserDeck
+                  versionSource="user_deck"
+                  canManageVersions
                   allCards={allCards}
                   onDelete={handleDelete}
                   onSave={handleSave}

@@ -1,3 +1,4 @@
+
 import re
 
 import requests
@@ -7,8 +8,11 @@ from django.shortcuts import get_object_or_404
 
 from rest_framework.decorators import api_view
 
-from ...models import Decklist, LegacyDecklist, UserDeck
+from ...models import Decklist, DeckVersion, LegacyDecklist, UserDeck
+
+
 CONTENT_TYPE = "text/plain"
+
 
 def _download_image(image_url, filename):
     if not image_url:
@@ -19,10 +23,7 @@ def _download_image(image_url, filename):
         )
 
     try:
-        response = requests.get(
-            image_url,
-            timeout=30,
-        )
+        response = requests.get(image_url, timeout=30)
         response.raise_for_status()
     except requests.RequestException as error:
         return HttpResponse(
@@ -41,19 +42,10 @@ def _download_image(image_url, filename):
         "image/png": "png",
         "image/jpeg": "jpg",
         "image/gif": "gif",
-    }.get(
-        content_type,
-        "webp",
-    )
+    }.get(content_type, "webp")
 
     filename = str(filename or "decklist").strip()
-
-    filename = re.sub(
-        r"[^a-zA-Z0-9]+",
-        "-",
-        filename,
-    )
-
+    filename = re.sub(r"[^a-zA-Z0-9]+", "-", filename)
     filename = filename.strip("-").lower()
 
     if not filename:
@@ -65,18 +57,14 @@ def _download_image(image_url, filename):
         response.content,
         content_type=content_type,
         headers={
-            "Content-Disposition": (
-                f'attachment; filename="{filename}"'
-            ),
+            "Content-Disposition": f'attachment; filename="{filename}"',
         },
     )
 
 
 @api_view(["GET"])
 def download_deck_image(request, deckid):
-    deck = Decklist.objects.filter(
-        deckid=deckid,
-    ).first()
+    deck = Decklist.objects.filter(deckid=deckid).first()
 
     if not deck:
         return HttpResponse(
@@ -93,15 +81,13 @@ def download_deck_image(request, deckid):
 
 @api_view(["GET"])
 def download_legacy_deck_image(request, deckid):
-    deck = LegacyDecklist.objects.filter(
-        deckid=deckid,
-    ).first()
+    deck = LegacyDecklist.objects.filter(deckid=deckid).first()
 
     if not deck:
         return HttpResponse(
             "Legacy decklist not found.",
             status=404,
-            content_type=CONTENT_TYPE
+            content_type=CONTENT_TYPE,
         )
 
     return _download_image(
@@ -112,12 +98,34 @@ def download_legacy_deck_image(request, deckid):
 
 @api_view(["GET"])
 def download_user_deck_image(request, deck_id):
-    deck = get_object_or_404(
-        UserDeck,
-        id=deck_id,
-    )
+    deck = get_object_or_404(UserDeck, id=deck_id)
 
     return _download_image(
         deck.image,
         f"{deck.name or 'decklist'}-{deck.id}",
+    )
+
+
+@api_view(["GET"])
+def download_deck_version_image(
+    request,
+    source,
+    deck_id,
+    version_id,
+):
+    version = get_object_or_404(
+        DeckVersion,
+        id=version_id,
+        source_type=source,
+        deck_id=str(deck_id),
+    )
+
+    snapshot = version.data or {}
+
+    return _download_image(
+        snapshot.get("image"),
+        (
+            f"{snapshot.get('name') or 'deck'}-"
+            f"{deck_id}-v{version.version_number}"
+        ),
     )

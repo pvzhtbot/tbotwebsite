@@ -24,7 +24,10 @@ import DeckCardPreview from "../decks/deckCardPreview";
 
 import DeckCardModal from "../decks/deckCardModal";
 
-import "../../css/modals/deckModal.css";
+import "../../css/deck/deckListing.css";
+import "../../css/deck/formControls.css";
+import "../../css/deck/suggestUpdate.css";
+import "../../css/deck/deckModal.css";
 
 import { removeSavedDeck, saveDeck } from "../../utils/savedDecks";
 
@@ -58,10 +61,14 @@ function DeckCard({
   isSavedDeck = false,
   savedDeckTab = false,
   hideShare = false,
+  versionSource,
+  canManageVersions: canManageVersionsProp = false,
 }) {
   const deck = decklist ?? {};
 
   const isAdmin = admin || adminMode;
+
+  const canManageVersions = isAdmin || (isUserDeck && canManageVersionsProp);
 
   const [heroColor1, heroColor2] = getHeroColors(deck.hero);
 
@@ -89,6 +96,9 @@ function DeckCard({
     .trim()
     .toLowerCase();
 
+  const resolvedVersionSource =
+    versionSource ?? (sourceType === "decklist" ? "deck" : sourceType);
+
   const deckKey = String(deckId || deck.name || "").trim();
 
   const deckName = String(deck.name || "deck")
@@ -108,7 +118,6 @@ function DeckCard({
     }
 
     const normalizedDeckKey = normalizeDeckShareValue(deckKey);
-
     const normalizedShareDeckKey = normalizeDeckShareValue(shareDeckKey);
 
     return (
@@ -120,28 +129,27 @@ function DeckCard({
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [open, setOpen] = useState(addMode);
-
   const [editing, setEditing] = useState(false);
-
   const [imgError, setImgError] = useState(false);
-
   const [copied, setCopied] = useState(false);
 
   const [editImageFile, setEditImageFile] = useState(null);
-
   const [editImagePreview, setEditImagePreview] = useState("");
-
   const [editImgError, setEditImgError] = useState(false);
 
+  const [historicalEditImageFile, setHistoricalEditImageFile] = useState(null);
+  const [historicalEditImagePreview, setHistoricalEditImagePreview] =
+    useState("");
+  const [historicalEditImgError, setHistoricalEditImgError] = useState(false);
+
   const [editSavingLocal, setEditSavingLocal] = useState(false);
-
   const [savingDeck, setSavingDeck] = useState(false);
-
   const [deckSaved, setDeckSaved] = useState(false);
-
   const [saveMessage, setSaveMessage] = useState("");
   const [randomOpen, setRandomOpen] = useState(false);
+
   const editModalRef = useRef(null);
+  const lastRandomOpenKey = useRef(0);
 
   const { isLoggedIn, setIsLoggedIn, checkingLogin } = useDiscordLoginStatus();
 
@@ -265,7 +273,6 @@ function DeckCard({
       setEditImagePreview(deck.image ?? "");
     }
   }, [editing, deck.image, editImageFile]);
-  const lastRandomOpenKey = useRef(0);
 
   useEffect(() => {
     if (randomOpenKey > 0 && lastRandomOpenKey.current !== randomOpenKey) {
@@ -276,6 +283,7 @@ function DeckCard({
       onRandomOpen?.();
     }
   }, [randomOpenKey, onRandomOpen]);
+
   const openModal = () => {
     if (addMode) {
       setOpen(true);
@@ -374,7 +382,6 @@ function DeckCard({
       );
     } catch (error) {
       console.error("Unable to save deck:", error);
-
       setSaveMessage(error.message || "Unable to save deck.");
     } finally {
       setSavingDeck(false);
@@ -414,7 +421,6 @@ function DeckCard({
       }
     } catch (error) {
       console.error("Unable to remove saved deck:", error);
-
       setSaveMessage(error.message || "Unable to remove saved deck.");
     } finally {
       setSavingDeck(false);
@@ -423,9 +429,7 @@ function DeckCard({
 
   const resetEditImageState = () => {
     setEditImageFile(null);
-
     setEditImagePreview(deck.image ?? "");
-
     setEditImgError(false);
   };
 
@@ -437,9 +441,7 @@ function DeckCard({
     }
 
     setEditImageFile(null);
-
     setEditImagePreview(deck.image ?? "");
-
     setEditImgError(false);
     setEditing(true);
   };
@@ -460,19 +462,14 @@ function DeckCard({
 
     if (!file) {
       setEditImageFile(null);
-
       setEditImagePreview(deck.image ?? "");
-
       return;
     }
 
     if (!file.type.startsWith("image/")) {
       event.target.value = "";
-
       setEditImageFile(null);
-
       setEditImagePreview(deck.image ?? "");
-
       return;
     }
 
@@ -480,6 +477,46 @@ function DeckCard({
 
     setEditImageFile(file);
     setEditImagePreview(previewUrl);
+  };
+
+  const resetHistoricalEditImageState = () => {
+    if (historicalEditImagePreview.startsWith("blob:")) {
+      URL.revokeObjectURL(historicalEditImagePreview);
+    }
+
+    setHistoricalEditImageFile(null);
+    setHistoricalEditImagePreview("");
+    setHistoricalEditImgError(false);
+  };
+
+  const handleHistoricalEditImageFileChange = (event) => {
+    const file = event.target.files?.[0] || null;
+
+    setHistoricalEditImgError(false);
+
+    if (!file) {
+      setHistoricalEditImageFile(null);
+      setHistoricalEditImagePreview("");
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      event.target.value = "";
+      setHistoricalEditImageFile(null);
+      setHistoricalEditImagePreview("");
+      setHistoricalEditImgError(true);
+      return;
+    }
+
+    setHistoricalEditImagePreview((previousPreview) => {
+      if (previousPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(previousPreview);
+      }
+
+      return URL.createObjectURL(file);
+    });
+
+    setHistoricalEditImageFile(file);
   };
 
   const handleEditSave = async () => {
@@ -629,6 +666,7 @@ function DeckCard({
         handleEditImageFileChange={handleEditImageFileChange}
         isSaving={isSaving}
         isAdmin={isAdmin}
+        canManageVersions={canManageVersions}
         copied={copied}
         handleShare={handleShare}
         showSuggestDeck={showSuggestDeck}
@@ -662,6 +700,15 @@ function DeckCard({
         userCollection={userCollection}
         collectionLoaded={collectionLoaded}
         discordUser={discordUser}
+        versionSource={resolvedVersionSource}
+        historicalEditImageFile={historicalEditImageFile}
+        historicalEditImagePreview={historicalEditImagePreview}
+        historicalEditImgError={historicalEditImgError}
+        setHistoricalEditImgError={setHistoricalEditImgError}
+        handleHistoricalEditImageFileChange={
+          handleHistoricalEditImageFileChange
+        }
+        resetHistoricalEditImageState={resetHistoricalEditImageState}
       />
     </>
   );

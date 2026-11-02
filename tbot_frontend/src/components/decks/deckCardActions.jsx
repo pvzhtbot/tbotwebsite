@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeSide, normalizeKey } from "../../utils/deckFilters";
 import { API_BASE_URL } from "../../utils/api";
-function getDeckId(deck) {
-  return deck?.deckid ?? deck?.deckID ?? deck?.id;
-}
 
 function normalizePublishedDecks(value) {
   if (Array.isArray(value)) return value;

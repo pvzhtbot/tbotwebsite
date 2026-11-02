@@ -7,18 +7,19 @@ from rest_framework import status
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.parsers import JSONParser, FormParser, MultiPartParser
 from rest_framework.response import Response
-
+from django.db import DatabaseError, transaction
 from ...models import (
     UserDeck,
     UserProfile,
     Decklist,
     LegacyDecklist,
+    DeckVersion
 )
 from ...serializers import UserDeckSerializer
 from ..helpers import (
     get_discord_user,
     include_error_detail,
-    save_deck_image,
+    save_deck_image, 
 )
 
 logger = logging.getLogger(__name__)
@@ -655,6 +656,8 @@ def user_deck_update(request, deck_id):
         return _user_deck_update_exception(exc)
 
 
+
+
 @api_view(["DELETE"])
 def user_deck_delete(request, deck_id):
     profile, error = get_current_profile(request)
@@ -662,40 +665,42 @@ def user_deck_delete(request, deck_id):
     if error:
         return error
 
+    versions_deleted = 0
+
     try:
-        deck = (
-            UserDeck.objects
-            .filter(
-                id=deck_id,
-                profile_id=profile.id,
-            )
-            .first()
-        )
-
-        if not deck:
-            return Response(
-                {
-                    "error": DECK_ERROR,
-                },
-                status=status.HTTP_404_NOT_FOUND,
+        with transaction.atomic():
+            deck = (
+                UserDeck.objects
+                .select_for_update()
+                .filter(
+                    id=deck_id,
+                    profile_id=profile.id,
+                )
+                .first()
             )
 
-        deck.delete()
+            if not deck:
+                return Response(
+                    {"error": DECK_ERROR},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
 
-        return Response(
-            {
-                "success": True,
-                "message": (
-                    "Deck deleted successfully."
-                ),
-            },
-            status=status.HTTP_200_OK,
-        )
+            versions = list(
+                DeckVersion.objects.filter(
+                    source_type="user_deck",
+                    deck_id=str(deck.id),
+                )
+            )
+
+            versions_deleted = len(versions)
+
+            for version in versions:
+                version.delete()
+
+            deck.delete()
 
     except DatabaseError as exc:
-        logger.exception(
-            "User deck deletion failed"
-        )
+        logger.exception("User deck deletion failed")
 
         payload = {
             "error": (
@@ -712,6 +717,31 @@ def user_deck_delete(request, deck_id):
             payload,
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
+    except Exception as exc:
+        logger.exception("Unexpected user deck deletion failure")
+
+        payload = {
+            "error": "Unable to delete user deck.",
+            "error_type": exc.__class__.__name__,
+        }
+
+        if include_error_detail():
+            payload["detail"] = str(exc)
+
+        return Response(
+            payload,
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    return Response(
+        {
+            "success": True,
+            "message": "Deck deleted successfully.",
+            "versions_deleted": versions_deleted,
+        },
+        status=status.HTTP_200_OK,
+    )
 
 
 @api_view(["GET"])

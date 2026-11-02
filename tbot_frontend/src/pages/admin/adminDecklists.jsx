@@ -43,7 +43,6 @@ function AdminDecklists() {
   const [editSaving, setEditSaving] = useState(false);
 
   const [addingDeck, setAddingDeck] = useState(false);
-
   useEffect(() => {
     document.title = "Admin - Decklists";
 
@@ -57,13 +56,16 @@ function AdminDecklists() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(`${API_BASE_URL}/tbotapp/admin/decklists/`, {
-        method: "GET",
-        credentials: "include",
-        headers: {
-          Accept: "application/json",
+      const response = await fetch(
+        `${API_BASE_URL}/tbotapp/admin/decklists/`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
         },
-      });
+      );
 
       if (!response.ok) {
         if (response.status === 401) {
@@ -234,66 +236,54 @@ function AdminDecklists() {
         `${API_BASE_URL}/tbotapp/admin/decklists/` +
         `${encodeURIComponent(deckId)}/`;
 
-      const hasImageFile = form?.image_file instanceof File;
+      const fields = {
+        name: form.name ?? "",
+        hero: form.hero ?? "",
+        side: form.side ?? "",
+        category: form.category ?? "",
+        archetype: form.archetype ?? "",
+        description: form.description ?? "",
+        creator: form.creator ?? "",
+        cost: form.cost ?? "",
+        inspiration: form.inspiration ?? "",
+        optimization: form.optimization ?? "",
+        suggested_date: form.suggested_date ?? "",
+        updated_date: form.updated_date ?? "",
+        deck_doc: form.deck_doc ?? "",
+        cards: form.cards ?? "",
+      };
 
-      let response;
+      const hasImageFile = form?.image_file instanceof File;
+      const headers = {
+        Accept: "application/json",
+        "X-CSRFToken": csrfToken,
+      };
+
+      let body;
 
       if (hasImageFile) {
-        const formData = new FormData();
+        body = new FormData();
 
-        formData.append("name", form.name ?? "");
-        formData.append("hero", form.hero ?? "");
-        formData.append("side", form.side ?? "");
-        formData.append("category", form.category ?? "");
-        formData.append("archetype", form.archetype ?? "");
-        formData.append("description", form.description ?? "");
-        formData.append("creator", form.creator ?? "");
-        formData.append("cost", form.cost ?? "");
-        formData.append("inspiration", form.inspiration ?? "");
-        formData.append("optimization", form.optimization ?? "");
-        formData.append("suggested_date", form.suggested_date ?? "");
-        formData.append("updated_date", form.updated_date ?? "");
-        formData.append("deck_doc", form.deck_doc ?? "");
-        formData.append("cards", form.cards ?? "");
-        formData.append("image_file", form.image_file);
-
-        response = await fetch(url, {
-          method: "PATCH",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-            "X-CSRFToken": csrfToken,
-          },
-          body: formData,
+        Object.entries(fields).forEach(([key, value]) => {
+          body.append(key, value);
         });
+
+        body.append("image_file", form.image_file);
       } else {
-        response = await fetch(url, {
-          method: "PATCH",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-            "Content-Type": "application/json",
-            "X-CSRFToken": csrfToken,
-          },
-          body: JSON.stringify({
-            name: form.name ?? "",
-            hero: form.hero ?? "",
-            side: form.side ?? "",
-            category: form.category ?? "",
-            archetype: form.archetype ?? "",
-            description: form.description ?? "",
-            image: form.image ?? "",
-            creator: form.creator ?? "",
-            cost: form.cost ?? "",
-            inspiration: form.inspiration ?? "",
-            optimization: form.optimization ?? "",
-            suggested_date: form.suggested_date ?? "",
-            updated_date: form.updated_date ?? "",
-            deck_doc: form.deck_doc ?? "",
-            cards: form.cards ?? "",
-          }),
+        headers["Content-Type"] = "application/json";
+
+        body = JSON.stringify({
+          ...fields,
+          image: form.image ?? "",
         });
       }
+
+      const response = await fetch(url, {
+        method: "PATCH",
+        credentials: "include",
+        headers,
+        body,
+      });
 
       const responseText = await response.text();
 
@@ -315,6 +305,12 @@ function AdminDecklists() {
 
       const updatedDeck = data?.deck ?? data?.result ?? data;
 
+      if (!updatedDeck || typeof updatedDeck !== "object") {
+        throw new Error(
+          "The server saved the deck but returned an invalid response.",
+        );
+      }
+
       setDecks((previousDecks) =>
         previousDecks.map((existingDeck) => {
           const existingId =
@@ -326,7 +322,7 @@ function AdminDecklists() {
 
           return {
             ...existingDeck,
-            ...(updatedDeck),
+            ...updatedDeck,
           };
         }),
       );
@@ -351,7 +347,7 @@ function AdminDecklists() {
 
       const hasImageFile = form?.image_file instanceof File;
 
-      const createUrl = `${API_BASE_URL}/tbotapp/admin/decklists/create/`;
+      const createUrl = `${API_BASE_URL}/tbotapp/admin/decklists/`;
 
       let response;
 
@@ -473,7 +469,7 @@ function AdminDecklists() {
 
       const deleteUrl =
         `${API_BASE_URL}/tbotapp/admin/decklists/` +
-        `${encodeURIComponent(deckId)}/delete/`;
+        `${encodeURIComponent(deckId)}/`;
 
       const response = await fetch(deleteUrl, {
         method: "DELETE",
@@ -706,6 +702,7 @@ function AdminDecklists() {
                     onSave={handleEdit}
                     onDelete={handleDelete}
                     editSaving={editSaving}
+                    versionSource="deck"
                   />
                 </div>
               ))}

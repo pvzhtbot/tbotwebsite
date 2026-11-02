@@ -7,11 +7,10 @@ import {
   useRef,
   useState,
 } from "react";
-
+import DatePicker from "../admin/datePicker";
 import Select from "react-select";
-
 import { calculateDeckCost } from "../../utils/deckCost";
-
+import DeckVersionSelect from "../decks/deckVersionSelect.jsx";
 import {
   ARCHETYPE_OPTIONS,
   CATEGORY_OPTIONS,
@@ -40,8 +39,33 @@ import AdminModalTextArea from "../admin/adminModalTextArea";
 import CardRatioEditor from "../admin/cardRatioEditor";
 
 import "../../css/modals/adminModal.css";
-import "../../css/modals/deckModal.css";
+import "../../css/deck/deckModal.css";
+const toPickerDate = (value) => {
+  const date = String(value ?? "").trim();
 
+  if (!date) return "";
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return date;
+  }
+
+  const match = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+
+  if (!match) return "";
+
+  const [, month, day, rawYear] = match;
+  const year = rawYear.length === 2 ? `20${rawYear}` : rawYear;
+
+  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+};
+
+const formatSuggestedDate = (value) => {
+  if (!value) return "";
+
+  const [year, month, day] = value.split("-");
+
+  return `${Number(month)}/${Number(day)}/${year.slice(-2)}`;
+};
 const EditDeckModal = forwardRef(function EditDeckModal(
   {
     deck,
@@ -51,6 +75,9 @@ const EditDeckModal = forwardRef(function EditDeckModal(
     imageFile,
     imageUrl,
     onSavingChange,
+    isHistoricalVersion,
+    versionNumber,
+    availableVersions = [],
   },
   ref,
 ) {
@@ -59,7 +86,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
   const cardsInitializedRef = useRef(false);
   const initializedDeckRef = useRef("");
   const originalFormRef = useRef(null);
-
+  const [openDatePicker, setOpenDatePicker] = useState(null);
   const [form, setForm] = useState({
     name: "",
     hero: "",
@@ -78,9 +105,41 @@ const EditDeckModal = forwardRef(function EditDeckModal(
     categorySelected: [],
     archetypeSelected: [],
     cardsSelected: [],
+    updated_date: "",
   });
 
   const deckIdentity = getDeckIdentity(deck);
+  const normalizedAvailableVersions = useMemo(() => {
+    const versions = availableVersions
+      .map((version) =>
+        Number(
+          typeof version === "object" && version !== null
+            ? version.version_number
+            : version,
+        ),
+      )
+      .filter((version) => Number.isInteger(version) && version >= 1);
+
+    return [...new Set(versions)].sort((a, b) => a - b);
+  }, [availableVersions]);
+
+  const [selectedVersionNumber, setSelectedVersionNumber] = useState(
+    versionNumber ?? 1,
+  );
+
+  useEffect(() => {
+    if (!normalizedAvailableVersions.length) {
+      return;
+    }
+
+    setSelectedVersionNumber((current) =>
+      normalizedAvailableVersions.includes(Number(current))
+        ? Number(current)
+        : normalizedAvailableVersions.includes(Number(versionNumber))
+          ? Number(versionNumber)
+          : normalizedAvailableVersions[0],
+    );
+  }, [normalizedAvailableVersions, versionNumber]);
 
   useEffect(() => {
     if (!deck) {
@@ -113,7 +172,8 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       optimization: deck?.optimization ?? "",
       deck_doc: deck?.deck_doc ?? "",
       cards: deck?.cards ?? "",
-      suggested_date: deck?.suggested_date ?? "",
+      suggested_date: toPickerDate(deck?.suggested_date),
+      updated_date: toPickerDate(deck?.updated_date),
       categorySelected: valuesToOptions(deck?.category ?? ""),
       archetypeSelected: valuesToOptions(deck?.archetype ?? ""),
       cardsSelected: [],
@@ -133,7 +193,8 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       optimization: String(initialForm.optimization ?? ""),
       deck_doc: String(initialForm.deck_doc ?? "").trim(),
       cards: String(initialForm.cards ?? "").trim(),
-      suggested_date: String(initialForm.suggested_date ?? "").trim(),
+      suggested_date: toPickerDate(deck?.suggested_date),
+      updated_date: toPickerDate(deck?.updated_date),
     };
 
     setForm(initialForm);
@@ -155,7 +216,9 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       };
     });
   }, [imageUrl]);
-
+  useEffect(() => {
+    setSelectedVersionNumber(versionNumber ?? 1);
+  }, [versionNumber]);
   const normalizedFormSide = normalizeSide(form.side);
 
   const heroOptions = useMemo(() => {
@@ -488,6 +551,10 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       String(payload.optimization ?? "") !== original.optimization ||
       String(payload.deck_doc ?? "").trim() !== original.deck_doc ||
       String(payload.cards ?? "").trim() !== original.cards ||
+      String(payload.suggested_date ?? "") !==
+        String(original.suggested_date ?? "") ||
+      String(payload.updated_date ?? "") !==
+        String(original.updated_date ?? "") ||
       String(payload.cost ?? "") !== String(original.cost ?? "")
     );
   }, []);
@@ -528,7 +595,14 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       );
       return null;
     }
-
+    if (
+      isHistoricalVersion &&
+      (!Number.isInteger(Number(selectedVersionNumber)) ||
+        Number(selectedVersionNumber) < 1)
+    ) {
+      setCardsError("Version number must be a positive whole number.");
+      return null;
+    }
     setCardsError("");
 
     try {
@@ -561,15 +635,26 @@ const EditDeckModal = forwardRef(function EditDeckModal(
         optimization: form.optimization ?? "",
         deck_doc: form.deck_doc ?? "",
         cards: cardsValue,
-        suggested_date: String(
-          originalFormRef.current?.suggested_date ?? deck?.suggested_date ?? "",
-        ).trim(),
+        ...(isHistoricalVersion && {
+          version_number: Number(selectedVersionNumber),
+        }),
+        suggested_date: formatSuggestedDate(form.suggested_date),
+        updated_date: form.updated_date,
       };
 
       const changed = hasActualChanges(payload);
 
-      if (changed) {
+      const updatedDateChanged =
+        form.updated_date !== originalFormRef.current?.updated_date;
+
+      if (updatedDateChanged) {
+        payload.updated_date = form.updated_date;
+      } else if (changed && !isHistoricalVersion) {
         payload.updated_date = getTodayDate();
+      } else if (isHistoricalVersion) {
+        payload.updated_date = deck?.updated_date
+          ? toPickerDate(deck.updated_date)
+          : "";
       } else if (deck?.updated_date) {
         payload.updated_date = deck.updated_date;
       }
@@ -607,6 +692,8 @@ const EditDeckModal = forwardRef(function EditDeckModal(
     normalizedFormSide,
     calculatedDeckCost,
     hasActualChanges,
+
+    selectedVersionNumber,
   ]);
 
   useImperativeHandle(
@@ -641,7 +728,20 @@ const EditDeckModal = forwardRef(function EditDeckModal(
             />
           </div>
         </div>
+        {isHistoricalVersion && (
+          <div className="admin-modal-field">
+            <label htmlFor="deck-version">Deck Version</label>
 
+            <DeckVersionSelect
+              mode="select"
+              availableVersions={availableVersions}
+              value={selectedVersionNumber}
+              onSelect={(version) =>
+                setSelectedVersionNumber(Number(version.version_number))
+              }
+            />
+          </div>
+        )}
         <section className="modal-section">
           <h3>Deck Setup</h3>
 
@@ -665,7 +765,8 @@ const EditDeckModal = forwardRef(function EditDeckModal(
                 value={selectedSide}
                 onChange={handleSideChange}
                 placeholder="Select side..."
-                isClearable
+                isDisabled
+                isClearable={false}
                 styles={selectStyles}
               />
             </div>
@@ -682,8 +783,8 @@ const EditDeckModal = forwardRef(function EditDeckModal(
                 placeholder={
                   normalizedFormSide ? "Select hero..." : "Select side first..."
                 }
-                isClearable
-                isDisabled={!normalizedFormSide}
+                isDisabled
+                isClearable={false}
                 isSearchable
                 styles={selectStyles}
               />
@@ -722,7 +823,29 @@ const EditDeckModal = forwardRef(function EditDeckModal(
             </div>
           </div>
         </section>
+        <section className="modal-section">
+          <h3>Deck Dates</h3>
 
+          <div className="modal-metadata">
+            <DatePicker
+              label="Suggested Date"
+              value={form.suggested_date}
+              onChange={(value) => handleChange("suggested_date", value)}
+              pickerId="edit-suggested"
+              openPicker={openDatePicker}
+              setOpenPicker={setOpenDatePicker}
+            />
+
+            <DatePicker
+              label="Updated Date"
+              value={form.updated_date}
+              onChange={(value) => handleChange("updated_date", value)}
+              pickerId="edit-updated"
+              openPicker={openDatePicker}
+              setOpenPicker={setOpenDatePicker}
+            />
+          </div>
+        </section>
         <section className="modal-section description-section">
           <h3>Description</h3>
 

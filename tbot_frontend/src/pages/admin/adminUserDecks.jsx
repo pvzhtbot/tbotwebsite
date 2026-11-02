@@ -625,6 +625,7 @@ function AdminUserDecks() {
                     <DeckCard
                       decklist={deck}
                       admin
+                      versionSource="user_deck"
                       allCards={allCards}
                       onSave={handleEdit}
                       onDelete={handleDelete}

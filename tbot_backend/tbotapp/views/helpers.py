@@ -3,7 +3,7 @@ import logging
 import os
 import re
 from functools import wraps
-
+import uuid
 import boto3
 import requests
 
@@ -554,7 +554,7 @@ def save_deck_image(
         )
         raise ValueError("Side must be Plants or Zombies.")
 
-    filename = f"{clean_name}-{numeric_deck_id}{extension}"
+    filename = f"{clean_name}-{numeric_deck_id}-{uuid.uuid4().hex[:12]}{extension}"
 
     if user_deck:
         key = (
@@ -648,6 +648,69 @@ def save_deck_image(
 
     return image_url
 
+
+
+def save_deck_version_image(
+    uploaded_file,
+    deckid,
+    version_number,
+    source="deck",
+    deck_name="",
+    side="",
+    hero="",
+):
+    if not uploaded_file:
+        raise ValueError("No image file was provided.")
+
+    if not getattr(uploaded_file, "size", 0):
+        raise ValueError("Image is empty.")
+
+    if uploaded_file.size > MAX_DECK_IMAGE_SIZE:
+        raise ValueError("Image exceeds the maximum allowed file size.")
+
+    extension = _get_image_extension(uploaded_file)
+
+    normalized_source = str(source or "").strip().lower()
+
+    if normalized_source not in {"deck", "legacy", "user_deck"}:
+        raise ValueError("Invalid deck source for image upload.")
+
+    normalized_side = _normalize_r2_side(side)
+
+    if not normalized_side:
+        raise ValueError("Invalid deck side for image upload.")
+
+    clean_hero = _slugify(hero) or "unknown-hero"
+    clean_name = _slugify(deck_name) or "deck"
+
+    unique_id = uuid.uuid4().hex[:12]
+
+    key = (
+        f"deck_versions/{normalized_source}/{normalized_side}/{clean_hero}/"
+        f"{clean_name}-{deckid}-v{version_number}-{unique_id}{extension}"
+    )
+
+    uploaded_file.seek(0)
+
+    client = _get_r2_client()
+
+    client.put_object(
+        Bucket=R2_BUCKET_NAME,
+        Key=key,
+        Body=uploaded_file,
+        ContentType=IMAGE_CONTENT_TYPES[extension],
+        CacheControl="no-cache",
+    )
+
+    client.head_object(
+        Bucket=R2_BUCKET_NAME,
+        Key=key,
+    )
+
+    return f"{R2_PUBLIC_URL}/{key}"
+
+
+
 def owner_required(view_func):
     @wraps(view_func)
     def wrapped_view(
@@ -707,3 +770,157 @@ def owner_required(view_func):
         )
 
     return wrapped_view
+def delete_r2_image(image_url):
+    if not image_url:
+        return False
+
+    image_url = str(image_url).strip()
+
+    if not image_url.startswith(f"{R2_PUBLIC_URL}/"):
+        logger.warning(
+            "Refusing to delete an image outside the configured R2 URL: %s",
+            image_url,
+        )
+        return False
+
+    key = image_url[len(R2_PUBLIC_URL) + 1:]
+
+    if not key or key.startswith("/"):
+        return False
+
+    try:
+        client = _get_r2_client()
+
+        client.delete_object(
+            Bucket=R2_BUCKET_NAME,
+            Key=key,
+        )
+
+        logger.info(
+            "[R2] Deleted image: %s",
+            key,
+        )
+
+        return True
+
+    except Exception:
+        logger.exception(
+            "[R2] Failed to delete image: %s",
+            key,
+        )
+        raise
+
+def _r2_key_from_url(image_url):
+    image_url = str(image_url or "").strip()
+
+    prefix = f"{R2_PUBLIC_URL}/"
+
+    if not image_url.startswith(prefix):
+        raise ValueError(
+            "Image URL does not belong to the configured R2 public URL."
+        )
+
+    key = image_url[len(prefix):]
+
+    if not key or key.startswith("/") or ".." in key.split("/"):
+        raise ValueError("Invalid R2 image key.")
+
+    return key
+
+
+def _copy_r2_object(source_key, destination_key):
+    client = _get_r2_client()
+
+    client.head_object(
+        Bucket=R2_BUCKET_NAME,
+        Key=source_key,
+    )
+
+    client.copy_object(
+        Bucket=R2_BUCKET_NAME,
+        Key=destination_key,
+        CopySource={
+            "Bucket": R2_BUCKET_NAME,
+            "Key": source_key,
+        },
+        MetadataDirective="COPY",
+    )
+
+    client.head_object(
+        Bucket=R2_BUCKET_NAME,
+        Key=destination_key,
+    )
+
+    return f"{R2_PUBLIC_URL}/{destination_key}"
+
+
+def archive_deck_image(image_url):
+    if not image_url:
+        return image_url, None
+
+    source_key = _r2_key_from_url(image_url)
+
+    if not source_key.startswith("decks/"):
+        raise ValueError(
+            f"Expected a regular deck image under decks/. Got: {source_key}"
+        )
+
+    relative_key = source_key[len("decks/"):]
+
+    if relative_key.startswith("deck/"):
+        relative_key = relative_key[len("deck/"):]
+
+    destination_key = f"legacy_decks/{relative_key}"
+
+    if destination_key.startswith("legacy_decks/deck/"):
+        raise ValueError(
+            f"Invalid legacy image destination: {destination_key}"
+        )
+
+    logger.info(
+        "[R2] Archive source: %s",
+        source_key,
+    )
+
+    logger.info(
+        "[R2] Archive destination: %s",
+        destination_key,
+    )
+
+    destination_url = _copy_r2_object(
+        source_key,
+        destination_key,
+    )
+
+    return destination_url, (
+        source_key,
+        destination_key,
+    )
+
+def archive_deck_version_image(image_url):
+    if not image_url:
+        return image_url, None
+
+    source_key = _r2_key_from_url(image_url)
+
+    prefix = "deck_versions/deck/"
+
+    if not source_key.startswith(prefix):
+        raise ValueError(
+            "Expected a regular deck version image under deck_versions/deck/."
+        )
+
+    destination_key = (
+        "deck_versions/legacy/"
+        + source_key[len(prefix):]
+    )
+
+    destination_url = _copy_r2_object(
+        source_key,
+        destination_key,
+    )
+
+    return destination_url, (
+        source_key,
+        destination_key,
+    )

@@ -1,12 +1,10 @@
 import logging
 
-from django.db import DatabaseError
+from django.db import DatabaseError, transaction
+from django.db.models import Max
 
 from rest_framework import status
-from rest_framework.decorators import (
-    api_view,
-    parser_classes,
-)
+from rest_framework.decorators import api_view, parser_classes
 from rest_framework.parsers import (
     MultiPartParser,
     FormParser,
@@ -16,20 +14,27 @@ from rest_framework.response import Response
 
 from ...models import (
     Decklist,
+    LegacyDecklist,
     WebCards,
+    DeckVersion,
 )
-from ...serializers import (
-    AdminDeckSerializer,
+from ...serializers import AdminDeckSerializer
+from ...utils.deck_versions import (
+    capture_deck_snapshot,
+    record_deck_version,
 )
+from ...utils.saved_decks import sync_saved_decks_for_deck
+
 from ..helpers import (
     owner_required,
     include_error_detail,
     normalize_card_ratio_list,
     cards_to_storage_string,
     save_deck_image,
+    archive_deck_image,
+    archive_deck_version_image,
     TARGET_CARD_RATIO_TOTAL,
 )
-from ...utils.saved_decks import sync_saved_decks_for_deck
 
 logger = logging.getLogger(__name__)
 SIDE_VALIDATION_ERROR = "Side must be Plants or Zombies."
@@ -837,6 +842,7 @@ def save_admin_deck_update(serializer, deckid):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
+
 @api_view(["PATCH"])
 @owner_required
 @parser_classes([
@@ -849,6 +855,11 @@ def admin_decklist_update(request, deckid):
 
     if error_response:
         return error_response
+
+    snapshot = capture_deck_snapshot(
+        deck,
+        "deck",
+    )
 
     data = request.data.copy()
 
@@ -898,70 +909,148 @@ def admin_decklist_update(request, deckid):
     if error_response:
         return error_response
 
+    record_deck_version(
+    snapshot,
+    updated_deck,
+    "deck",
+    raise_errors=True,
+)
+
     return Response(
         AdminDeckSerializer(updated_deck).data,
         status=status.HTTP_200_OK,
     )
 
-
 @api_view(["DELETE"])
 @owner_required
-def admin_decklist_delete(
-    request,
-    deckid,
-):
+def admin_decklist_delete(request, deckid):
+    version_records = []
+
     try:
-        deck = Decklist.objects.get(
-            deckid=deckid
-        )
+        with transaction.atomic():
+            deck = Decklist.objects.get(deckid=deckid)
+
+            legacy_max_id = (
+                LegacyDecklist.objects.aggregate(
+                    max_id=Max("deckid")
+                )["max_id"] or 0
+            )
+
+            next_legacy_id = int(legacy_max_id) + 1
+
+            version_records = list(
+                DeckVersion.objects.filter(
+                    source_type="deck",
+                    deck_id=str(deck.deckid),
+                ).order_by("version_number")
+            )
+
+            conflicting_versions = DeckVersion.objects.filter(
+                source_type="legacy",
+                deck_id=str(next_legacy_id),
+                version_number__in=[
+                    version.version_number
+                    for version in version_records
+                ],
+            )
+
+            if conflicting_versions.exists():
+                return Response(
+                    {
+                        "error": (
+                            "Cannot archive this deck because "
+                            "version history already exists "
+                            "for the destination legacy ID."
+                        ),
+                        "legacy_deck_id": next_legacy_id,
+                        "conflicting_versions": list(
+                            conflicting_versions.values_list(
+                                "version_number",
+                                flat=True,
+                            )
+                        ),
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+
+            current_image_url = deck.image
+            archived_image_url = current_image_url
+
+            if current_image_url:
+                archived_image_url, _ = archive_deck_image(
+                    current_image_url
+                )
+
+            migrated_versions = []
+
+            for version in version_records:
+                version_data = dict(version.data or {})
+                version_image_url = version_data.get("image")
+                archived_version_image_url = version_image_url
+
+                if version_image_url:
+                    archived_version_image_url, _ = (
+                        archive_deck_version_image(
+                            version_image_url
+                        )
+                    )
+
+                version_data["image"] = archived_version_image_url
+
+                migrated_versions.append(
+                    (version, version_data)
+                )
+
+            LegacyDecklist.objects.create(
+                deckid=next_legacy_id,
+                side=deck.side,
+                hero=deck.hero,
+                name=deck.name,
+                category=deck.category,
+                archetype=deck.archetype,
+                description=deck.description,
+                deck_doc=deck.deck_doc,
+                image=archived_image_url,
+                creator=deck.creator,
+                optimization=deck.optimization,
+                inspiration=deck.inspiration,
+                cost=deck.cost,
+                aliases=deck.aliases,
+                cards=deck.cards,
+                suggested_date=deck.suggested_date,
+                updated_date=deck.updated_date,
+            )
+
+            for version, version_data in migrated_versions:
+                version.data = version_data
+                version.source_type = "legacy"
+                version.deck_id = str(next_legacy_id)
+
+                version.save(
+                    update_fields=[
+                        "data",
+                        "source_type",
+                        "deck_id",
+                    ]
+                )
+
+            deck.delete()
 
     except Decklist.DoesNotExist:
         return Response(
-            {
-                "error": "Decklist not found."
-            },
+            {"error": "Decklist not found."},
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    except DatabaseError as exc:
+    except Exception as exc:
         logger.exception(
-            "Unable to retrieve decklist %s for deletion",
+            "Failed to archive deck %s into legacy decks.",
             deckid,
         )
 
         payload = {
-            "error": (
-                "Database query failed."
-            ),
-            "error_type": (
-                exc.__class__.__name__
-            ),
-        }
-
-        if include_error_detail():
-            payload["detail"] = str(exc)
-
-        return Response(
-            payload,
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        )
-
-    try:
-        deck.delete()
-
-    except DatabaseError as exc:
-        logger.exception(
-            "Unable to delete decklist %s",
-            deckid,
-        )
-
-        payload = {
-            "error": (
-                "Database deletion failed."
-            ),
-            "error_type": (
-                exc.__class__.__name__
-            ),
+            "error": "Unable to archive deck.",
+            "error_type": type(exc).__name__,
         }
 
         if include_error_detail():
@@ -975,7 +1064,9 @@ def admin_decklist_delete(
     return Response(
         {
             "success": True,
-            "deleted": deckid,
+            "archived": next_legacy_id,
+            "previous_deckid": deckid,
+            "versions_migrated": len(version_records),
         },
         status=status.HTTP_200_OK,
     )

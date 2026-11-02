@@ -60,21 +60,24 @@ function DatePicker({
   );
 
   useEffect(() => {
-    const handleOutsideClick = (event) => {
-      if (
-        wrapperRef.current &&
-        !wrapperRef.current.contains(event.target)
-      ) {
-        setOpenPicker(null);
-      }
-    };
+  const handleOutsideClick = (event) => {
+    if (!(event.target instanceof Element)) {
+      return;
+    }
 
-    document.addEventListener("mousedown", handleOutsideClick);
+    if (event.target.closest(".custom-date-picker")) {
+      return;
+    }
 
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
-  }, [setOpenPicker]);
+    setOpenPicker(null);
+  };
+
+  document.addEventListener("mousedown", handleOutsideClick);
+
+  return () => {
+    document.removeEventListener("mousedown", handleOutsideClick);
+  };
+}, [setOpenPicker]);
 
   useEffect(() => {
     if (selectedDate) {

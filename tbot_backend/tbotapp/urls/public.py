@@ -16,6 +16,7 @@ from ..views.decks.decklists import (
 from ..views.decks.download_deck import (
     download_deck_image,
     download_legacy_deck_image,
+    download_deck_version_image
 )
 from ..views.cards.keep_or_scrap import (
     keep_or_scrap,
@@ -108,5 +109,10 @@ urlpatterns = [
     "public-user-decks-count/",
     public_user_decks_count,
     name="public-user-decks-count",
+),
+   path(
+    "deck-versions/<str:source>/<str:deck_id>/<int:version_id>/download/",
+    download_deck_version_image,
+    name="download_deck_version_image",
 ),
 ]

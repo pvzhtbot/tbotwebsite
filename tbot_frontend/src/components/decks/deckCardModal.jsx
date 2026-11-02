@@ -1,9 +1,16 @@
+import { useCallback, useMemo, useState } from "react";
 
+import AddDeckModal from "../modals/addDeckModal.jsx";
 import EditDeckModal from "../modals/editDeckModal.jsx";
 import DeckCardActions from "../decks/deckCardActions.jsx";
 import DeckSuggestMessage from "../decks/deckSuggestMessage.jsx";
-import DeckCardAdminActions from "./deckCardAdminActions";
-import { useMemo, useState } from "react";
+import DeckVersionSelect from "../decks/deckVersionSelect.jsx";
+import DeckCardAdminActions from "../decks/deckCardAdminActions";
+function removeBudgetCost(name) {
+  return String(name || "")
+    .replace(/\s+\d+$/, "")
+    .trim();
+}
 import {
   formatCardsDisplay,
   formatCost,
@@ -11,6 +18,12 @@ import {
   hasValue,
   toExternalUrl,
 } from "../../utils/deckCardHelpers";
+
+import {
+  API_BASE_URL,
+  ensureCsrfToken,
+  getApiErrorMessage,
+} from "../../utils/api.js";
 
 function getYouTubeVideoId(parsed) {
   const { hostname, pathname, searchParams } = parsed;
@@ -67,6 +80,7 @@ function getMissingCards(deckCards, userCollection) {
     if (!name) continue;
 
     const quantity = Number(card.quantity ?? card.count ?? 0);
+
     ownedCards.set(name, (ownedCards.get(name) || 0) + quantity);
   }
 
@@ -104,12 +118,15 @@ function DeckImageContent({
   imgError,
   setImgError,
   editImgError,
-  setEditImgError
+  setEditImgError,
+  viewingOldVersion,
+  viewedVersion,
 }) {
   if (editing) {
     if (editImage && !editImgError) {
       return (
         <img
+          key={`edit-${viewedVersion?.id ?? "current"}-${editImage}`}
           src={editImage}
           alt={deck.name || "Deck image"}
           onError={() => setEditImgError(true)}
@@ -123,6 +140,7 @@ function DeckImageContent({
   if (deckImage && !imgError) {
     return (
       <img
+        key={`${viewingOldVersion ? (viewedVersion?.id ?? "") : "current"}-${deckImage}`}
         src={deckImage}
         alt={deck.name || "Deck image"}
         onError={() => setImgError(true)}
@@ -166,8 +184,7 @@ function DeckImageMeta({ deck, dateLabel }) {
 
           {hasValue(deck.inspiration) && (
             <>
-              {hasCreators &&
-              (hasValue(deck.creator) || hasValue(deck.optimization))
+              {hasValue(deck.creator) || hasValue(deck.optimization)
                 ? ", "
                 : ""}
               Inspired by <span>{deck.inspiration}</span>
@@ -196,6 +213,7 @@ function DeckImagePanel(props) {
     handleEditImageFileChange,
     isSaving,
     isAdmin,
+    canManageVersions,
     copied,
     handleShare,
     showSuggestDeck,
@@ -217,6 +235,11 @@ function DeckImagePanel(props) {
     handleDelete,
     cancelEditing,
     handleEditSave,
+    viewingOldVersion,
+    startHistoricalEditing,
+    handleDeleteHistoricalVersion,
+    cancelHistoricalEditing,
+    handleSaveHistoricalVersion,
   } = props;
 
   return (
@@ -264,14 +287,22 @@ function DeckImagePanel(props) {
         <p className="saved-deck-message">{saveMessage}</p>
       )}
 
-      {isAdmin && (
+      {(isAdmin || (canManageVersions && viewingOldVersion)) && (
         <DeckCardAdminActions
           editing={editing}
           isSaving={isSaving}
-          startEditing={startEditing}
-          handleDelete={handleDelete}
-          cancelEditing={cancelEditing}
-          handleEditSave={handleEditSave}
+          startEditing={
+            viewingOldVersion ? startHistoricalEditing : startEditing
+          }
+          handleDelete={
+            viewingOldVersion ? handleDeleteHistoricalVersion : handleDelete
+          }
+          cancelEditing={
+            viewingOldVersion ? cancelHistoricalEditing : cancelEditing
+          }
+          handleEditSave={
+            viewingOldVersion ? handleSaveHistoricalVersion : handleEditSave
+          }
         />
       )}
     </div>
@@ -282,6 +313,7 @@ function ToggleSectionHeader({ title, expanded, onToggle }) {
   return (
     <div className="missing-cards-header">
       <h3>{title}</h3>
+
       <button
         type="button"
         className="missing-cards-toggle"
@@ -362,7 +394,13 @@ function MissingCardsSection({ missingCards }) {
   );
 }
 
-function DeckMetadata({ deck, tutorialUrl, youtubeEmbedUrl, isAdmin, ownerName }) {
+function DeckMetadata({
+  deck,
+  tutorialUrl,
+  youtubeEmbedUrl,
+  isAdmin,
+  ownerName,
+}) {
   return (
     <section className="modal-metadata">
       {hasValue(tutorialUrl) && (
@@ -443,12 +481,27 @@ function DeckInfoPanel({
   tutorialUrl,
   youtubeEmbedUrl,
   isAdmin,
+  canManageVersions,
   ownerName,
   showSuggestDeck,
   suggestStatus,
   suggestMessage,
   suggestCooldown,
   suggestionId,
+  versionSource,
+  versionDeckId,
+  viewedVersion,
+  onSelectVersion,
+  versionSelectorKey,
+  versionActionLoading,
+  versionActionError,
+  versionActionMessage,
+  onStartVersionDraft,
+  onRestoreVersion,
+  isHistoricalVersion,
+  versionNumber,
+  availableVersions,
+  onVersionsLoaded,
 }) {
   if (editing) {
     return (
@@ -462,6 +515,9 @@ function DeckInfoPanel({
           imageFile={editImageFile}
           imageUrl={editImagePreview}
           onSavingChange={setEditSavingLocal}
+          isHistoricalVersion={isHistoricalVersion}
+          versionNumber={versionNumber}
+          availableVersions={availableVersions}
         />
       </div>
     );
@@ -471,10 +527,65 @@ function DeckInfoPanel({
     <div className="modal-info">
       <div className="modal-header">
         <div className="modal-title-content">
-          <h2 className="modal-title">{deck.name || "Untitled Deck"}</h2>
+          <h2 className="modal-title">
+            {removeBudgetCost(deck.name) || "Untitled Deck"}
+          </h2>
           <span className="deck-hero">{deck.hero || "Unknown Hero"}</span>
         </div>
       </div>
+
+      {versionSource && versionDeckId && (
+        <DeckVersionSelect
+          key={versionSelectorKey}
+          source={versionSource}
+          deckId={versionDeckId}
+          selectedVersion={viewedVersion}
+          onSelect={onSelectVersion}
+          onVersionsLoaded={onVersionsLoaded}
+        />
+      )}
+
+      {canManageVersions && versionSource && versionDeckId && (
+        <section className="modal-section deck-version-admin">
+          <h3>Version management</h3>
+
+          <button
+            type="button"
+            className="admin-save-button"
+            disabled={versionActionLoading}
+            onClick={onStartVersionDraft}
+          >
+            Create Historical Version
+          </button>
+
+          {viewedVersion && (
+            <button
+              type="button"
+              className="admin-save-button"
+              disabled={versionActionLoading}
+              onClick={onRestoreVersion}
+            >
+              {versionActionLoading
+                ? "Processing..."
+                : `Restore Version ${viewedVersion.version_number}`}
+            </button>
+          )}
+
+          {versionActionError && (
+            <p className="admin-error">{versionActionError}</p>
+          )}
+
+          {versionActionMessage && (
+            <p className="saved-deck-message">{versionActionMessage}</p>
+          )}
+
+          <p className="deck-version-help">
+            Creating a historical version does not modify the live deck.
+            Restoring a version replaces the live deck fields and saves the
+            previous state to history.
+          </p>
+        </section>
+      )}
 
       <DescriptionSection description={description} />
 
@@ -493,6 +604,7 @@ function DeckInfoPanel({
       {isAdmin && (
         <section className="modal-section admin-cards-section">
           <h3>Cards</h3>
+
           <div className="admin-cards-value">
             {hasValue(deck.cards)
               ? formatCardsDisplay(deck.cards) || deck.cards
@@ -529,8 +641,15 @@ function DeckCardModal(props) {
     editImageFile,
     editImagePreview,
     handleEditImageFileChange,
+    historicalEditImageFile,
+    historicalEditImagePreview,
+    historicalEditImgError,
+    setHistoricalEditImgError,
+    handleHistoricalEditImageFileChange,
+    resetHistoricalEditImageState,
     isSaving,
     isAdmin,
+    canManageVersions = false,
     copied,
     handleShare,
     showSuggestDeck,
@@ -565,106 +684,523 @@ function DeckCardModal(props) {
     userCollection = [],
     collectionLoaded = false,
     discordUser = null,
+    versionSource,
   } = props;
+
+  const [viewedVersion, setViewedVersion] = useState(null);
+  const [versionSelectorKey, setVersionSelectorKey] = useState(0);
+  const [showVersionModal, setShowVersionModal] = useState(false);
+  const [versionActionLoading, setVersionActionLoading] = useState(false);
+  const [versionActionError, setVersionActionError] = useState("");
+  const [versionActionMessage, setVersionActionMessage] = useState("");
+  const [editingHistoricalVersion, setEditingHistoricalVersion] =
+    useState(false);
+  const [availableVersions, setAvailableVersions] = useState([]);
+
+  const handleVersionsLoaded = useCallback((versions) => {
+    setAvailableVersions(versions);
+  }, []);
+  const isEditingDisplayedDeck = editing || editingHistoricalVersion;
+const versionDeckId =
+  versionSource === "user_deck"
+    ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
+    : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id);
+  const viewingOldVersion = Boolean(viewedVersion);
+
+  const displayDeck = useMemo(() => {
+    if (!viewedVersion) {
+      return deck;
+    }
+
+    const versionData = viewedVersion.data || {};
+
+    return {
+      ...deck,
+      ...versionData,
+      suggested_date: versionData.suggested_date ?? "",
+      updated_date: versionData.updated_date ?? "",
+    };
+  }, [deck, viewedVersion]);
 
   const missingCards = useMemo(() => {
     if (!collectionLoaded || !discordUser) return [];
-    return getMissingCards(deck.cards, userCollection);
-  }, [deck.cards, userCollection, collectionLoaded, discordUser]);
+
+    return getMissingCards(displayDeck.cards, userCollection);
+  }, [displayDeck.cards, userCollection, collectionLoaded, discordUser]);
+
+  const handleStartVersionDraft = () => {
+    setVersionActionError("");
+    setVersionActionMessage("");
+    setShowVersionModal(true);
+  };
+
+  const handleCancelVersionDraft = () => {
+    setShowVersionModal(false);
+  };
+
+  const handleUpdateVersion = async (version, payload) => {
+    if (!version || !versionSource || !versionDeckId) {
+      throw new Error("Unable to identify the historical version.");
+    }
+
+    setVersionActionLoading(true);
+    setVersionActionError("");
+    setVersionActionMessage("");
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const formData = new FormData();
+      const { image_file, ...snapshot } = payload;
+
+      formData.append("data", JSON.stringify(snapshot));
+
+      if (image_file instanceof File) {
+        formData.append("image_file", image_file);
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/tbotapp/deck-versions/${encodeURIComponent(
+          versionSource,
+        )}/${encodeURIComponent(versionDeckId)}/${version.id}/`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+          body: formData,
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          await getApiErrorMessage(
+            response,
+            `Version update failed (${response.status}).`,
+          ),
+        );
+      }
+
+      const result = await response.json();
+      const updatedVersion = result.version;
+
+      if (updatedVersion) {
+        setViewedVersion(updatedVersion);
+      }
+
+      setVersionActionMessage("Historical version updated successfully.");
+      setVersionSelectorKey((key) => key + 1);
+
+      return updatedVersion;
+    } catch (error) {
+      setVersionActionError(error.message || "Unable to update this version.");
+      throw error;
+    } finally {
+      setVersionActionLoading(false);
+    }
+  };
+
+  const startHistoricalEditing = () => {
+    if (!viewedVersion) return;
+
+    resetHistoricalEditImageState?.();
+    setVersionActionError("");
+    setVersionActionMessage("");
+    setEditingHistoricalVersion(true);
+  };
+
+  const cancelHistoricalEditing = () => {
+    setEditingHistoricalVersion(false);
+    setVersionActionError("");
+    resetHistoricalEditImageState?.();
+  };
+
+  const handleDeleteHistoricalVersion = async () => {
+    if (!viewedVersion || !versionSource || !versionDeckId) return;
+
+    const confirmed = window.confirm(
+      `Delete historical version ${viewedVersion.version_number}? This cannot be undone.`,
+    );
+
+    if (!confirmed) return;
+
+    setVersionActionLoading(true);
+    setVersionActionError("");
+    setVersionActionMessage("");
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+
+      const response = await fetch(
+        `${API_BASE_URL}/tbotapp/deck-versions/${encodeURIComponent(
+          versionSource,
+        )}/${encodeURIComponent(versionDeckId)}/${viewedVersion.id}/delete/`,
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          await getApiErrorMessage(
+            response,
+            `Version deletion failed (${response.status}).`,
+          ),
+        );
+      }
+
+      resetHistoricalEditImageState?.();
+      setViewedVersion(null);
+      setEditingHistoricalVersion(false);
+      setVersionSelectorKey((key) => key + 1);
+      setVersionActionMessage("Historical version deleted successfully.");
+    } catch (error) {
+      setVersionActionError(
+        error.message || "Unable to delete this historical version.",
+      );
+    } finally {
+      setVersionActionLoading(false);
+    }
+  };
+
+  const handleDisplayedEditComplete = (result) => {
+    if (!result) return;
+
+    if (viewingOldVersion) {
+      setEditingHistoricalVersion(false);
+      resetHistoricalEditImageState?.();
+      setVersionActionError("");
+      return;
+    }
+
+    handleEditComplete(result);
+  };
+
+  const handleSaveHistoricalVersion = () => {
+    if (versionActionLoading || isSaving) return;
+
+    editModalRef.current?.save();
+  };
+
+  const handleUploadVersion = async (payload) => {
+    if (!versionSource || !versionDeckId) {
+      throw new Error("Unable to identify the deck for version history.");
+    }
+
+    setVersionActionLoading(true);
+    setVersionActionError("");
+    setVersionActionMessage("");
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const formData = new FormData();
+      const { image_file, ...snapshot } = payload;
+
+      formData.append("data", JSON.stringify(snapshot));
+
+      if (image_file instanceof File) {
+        formData.append("image_file", image_file);
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/tbotapp/deck-versions/${encodeURIComponent(
+          versionSource,
+        )}/${encodeURIComponent(versionDeckId)}/upload/`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+          body: formData,
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          await getApiErrorMessage(
+            response,
+            `Version upload failed (${response.status}).`,
+          ),
+        );
+      }
+
+      setShowVersionModal(false);
+      setViewedVersion(null);
+      setEditingHistoricalVersion(false);
+      resetHistoricalEditImageState?.();
+      setVersionActionMessage("Historical version uploaded successfully.");
+      setVersionSelectorKey((key) => key + 1);
+    } catch (error) {
+      setVersionActionError(
+        error.message || "Unable to upload this historical version.",
+      );
+      throw error;
+    } finally {
+      setVersionActionLoading(false);
+    }
+  };
+
+  const handleRestoreVersion = async () => {
+    if (!viewedVersion || !versionSource || !versionDeckId) return;
+
+    const confirmed = window.confirm(
+      `Restore all deck fields from version ${viewedVersion.version_number}?\n\nThe current deck state will be saved to version history first.`,
+    );
+
+    if (!confirmed) return;
+
+    setVersionActionLoading(true);
+    setVersionActionError("");
+    setVersionActionMessage("");
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+
+      const response = await fetch(
+        `${API_BASE_URL}/tbotapp/deck-versions/${encodeURIComponent(
+          versionSource,
+        )}/${encodeURIComponent(versionDeckId)}/${viewedVersion.id}/restore/`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          await getApiErrorMessage(
+            response,
+            `Version restore failed (${response.status}).`,
+          ),
+        );
+      }
+
+      window.location.reload();
+    } catch (error) {
+      console.error("Unable to restore deck version:", error);
+      setVersionActionError(error.message || "Unable to restore this version.");
+    } finally {
+      setVersionActionLoading(false);
+    }
+  };
+
+  const handleSaveDisplayedDeck = (targetDeck, payload) => {
+    if (viewingOldVersion) {
+      return handleUpdateVersion(viewedVersion, payload);
+    }
+
+    return onSave(targetDeck, payload);
+  };
+
+  const handleDownloadDisplayedDeck = () => {
+    if (!viewedVersion || !versionSource || !versionDeckId) {
+      handleDownload();
+      return;
+    }
+
+    const url =
+      `${API_BASE_URL}/tbotapp/deck-versions/` +
+      `${encodeURIComponent(versionSource)}/` +
+      `${encodeURIComponent(versionDeckId)}/` +
+      `${encodeURIComponent(viewedVersion.id)}/download/`;
+
+    window.location.assign(url);
+  };
+
+  const tutorialUrl = toExternalUrl(displayDeck.deck_doc);
+  const youtubeEmbedUrl = getYouTubeEmbedUrl(tutorialUrl);
+
+  const handleSelectVersion = (version) => {
+    resetHistoricalEditImageState?.();
+    setEditingHistoricalVersion(false);
+    setViewedVersion(version);
+    setVersionActionError("");
+    setVersionActionMessage("");
+    setImgError(false);
+  };
+
+  const handleClose = () => {
+    resetHistoricalEditImageState?.();
+    setEditingHistoricalVersion(false);
+    setViewedVersion(null);
+    setShowVersionModal(false);
+    setVersionActionError("");
+    setVersionActionMessage("");
+    closeModal();
+  };
 
   if (!open) return null;
 
-  const tutorialUrl = toExternalUrl(deck.deck_doc);
-  const youtubeEmbedUrl = getYouTubeEmbedUrl(tutorialUrl);
+  const displayedEditImage = viewingOldVersion
+    ? historicalEditImagePreview || displayDeck.image || ""
+    : editImage;
+
+  const displayedEditImageFile = viewingOldVersion
+    ? historicalEditImageFile
+    : editImageFile;
+
+  const displayedEditImageError = viewingOldVersion
+    ? historicalEditImgError
+    : editImgError;
+
+  const displayedSetEditImageError = viewingOldVersion
+    ? setHistoricalEditImgError
+    : setEditImgError;
+
+  const displayedEditImageChange = viewingOldVersion
+    ? handleHistoricalEditImageFileChange
+    : handleEditImageFileChange;
 
   return (
-    <div className="modal-overlay">
-      <dialog
-        open
-        className="modal"
-        aria-label={
-          editing
-            ? `Edit ${deck.name || "deck"}`
-            : `Details for ${deck.name || "deck"}`
-        }
-      >
-        <button
-          type="button"
-          className="modal-close"
-          onClick={closeModal}
-          aria-label="Close details"
-          disabled={isSaving}
+    <>
+      <div className="modal-overlay">
+        <dialog
+          open
+          className="modal"
+          aria-label={
+            isEditingDisplayedDeck
+              ? `Edit ${displayDeck.name || "deck"}`
+              : `Details for ${displayDeck.name || "deck"}`
+          }
         >
-          ×
-        </button>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={handleClose}
+            aria-label="Close details"
+            disabled={isSaving || versionActionLoading}
+          >
+            ×
+          </button>
 
-        <div className="modal-scroll-content">
-          <div className="modal-content">
-            <DeckImagePanel
-              editing={editing}
-              deck={deck}
-              deckImage={deckImage}
-              editImage={editImage}
-              imgError={imgError}
-              setImgError={setImgError}
-              editImgError={editImgError}
-              setEditImgError={setEditImgError}
-              editImageFile={editImageFile}
-              handleEditImageFileChange={handleEditImageFileChange}
-              isSaving={isSaving}
-              isAdmin={isAdmin}
-              copied={copied}
-              handleShare={handleShare}
-              showSuggestDeck={showSuggestDeck}
-              checkingLogin={checkingLogin}
-              suggesting={suggesting}
-              suggestStatus={suggestStatus}
-              handleSuggestDeck={handleSuggestDeck}
-              deckHasImage={deckHasImage}
-              handleDownload={handleDownload}
-              hideShare={hideShare}
-              isSavedDeck={isSavedDeck}
-              handleRemoveSavedDeck={handleRemoveSavedDeck}
-              handleSaveDeck={handleSaveDeck}
-              publishedDecks={publishedDecks}
-              savingDeck={savingDeck}
-              deckSaved={deckSaved}
-              saveMessage={saveMessage}
-              startEditing={startEditing}
-              handleDelete={handleDelete}
-              cancelEditing={cancelEditing}
-              handleEditSave={handleEditSave}
-              dateLabel={dateLabel}
-            />
+          <div className="modal-scroll-content">
+            <div className="modal-content">
+              <DeckImagePanel
+                editing={isEditingDisplayedDeck}
+                deck={displayDeck}
+                deckImage={viewedVersion ? displayDeck.image : deckImage}
+                editImage={displayedEditImage}
+                imgError={imgError}
+                setImgError={setImgError}
+                editImgError={displayedEditImageError}
+                setEditImgError={displayedSetEditImageError}
+                editImageFile={displayedEditImageFile}
+                handleEditImageFileChange={displayedEditImageChange}
+                isSaving={isSaving || versionActionLoading}
+                isAdmin={isAdmin}
+                copied={copied}
+                handleShare={handleShare}
+                showSuggestDeck={showSuggestDeck}
+                checkingLogin={checkingLogin}
+                suggesting={suggesting}
+                suggestStatus={suggestStatus}
+                handleSuggestDeck={handleSuggestDeck}
+                deckHasImage={Boolean(
+                  viewingOldVersion ? displayDeck.image : deckHasImage,
+                )}
+                handleDownload={
+                  viewingOldVersion
+                    ? handleDownloadDisplayedDeck
+                    : handleDownload
+                }
+                hideShare={hideShare}
+                isSavedDeck={isSavedDeck}
+                handleRemoveSavedDeck={handleRemoveSavedDeck}
+                handleSaveDeck={handleSaveDeck}
+                publishedDecks={publishedDecks}
+                savingDeck={savingDeck}
+                deckSaved={deckSaved}
+                saveMessage={saveMessage}
+                startEditing={startEditing}
+                handleDelete={handleDelete}
+                cancelEditing={cancelEditing}
+                handleEditSave={handleEditSave}
+                dateLabel={dateLabel}
+                viewingOldVersion={viewingOldVersion}
+                startHistoricalEditing={startHistoricalEditing}
+                handleDeleteHistoricalVersion={handleDeleteHistoricalVersion}
+                cancelHistoricalEditing={cancelHistoricalEditing}
+                handleSaveHistoricalVersion={handleSaveHistoricalVersion}
+                viewedVersion={viewedVersion}
+                canManageVersions={canManageVersions}
+              />
 
-            <DeckInfoPanel
-              editing={editing}
-              deck={deck}
-              allCards={allCards}
-              editModalRef={editModalRef}
-              onSave={onSave}
-              handleEditComplete={handleEditComplete}
-              editImageFile={editImageFile}
-              editImagePreview={editImagePreview}
-              setEditSavingLocal={setEditSavingLocal}
-              description={description}
-              missingCards={missingCards}
-              discordUser={discordUser}
-              collectionLoaded={collectionLoaded}
-              tutorialUrl={tutorialUrl}
-              youtubeEmbedUrl={youtubeEmbedUrl}
-              isAdmin={isAdmin}
-              ownerName={ownerName}
-              showSuggestDeck={showSuggestDeck}
-              suggestStatus={suggestStatus}
-              suggestMessage={suggestMessage}
-              suggestCooldown={suggestCooldown}
-              suggestionId={suggestionId}
-            />
+              <DeckInfoPanel
+                editing={isEditingDisplayedDeck}
+                deck={displayDeck}
+                allCards={allCards}
+                editModalRef={editModalRef}
+                onSave={handleSaveDisplayedDeck}
+                handleEditComplete={handleDisplayedEditComplete}
+                editImageFile={displayedEditImageFile}
+                editImagePreview={
+                  viewingOldVersion
+                    ? historicalEditImagePreview || displayDeck.image || ""
+                    : editImagePreview
+                }
+                setEditSavingLocal={setEditSavingLocal}
+                description={
+                  viewedVersion ? displayDeck.description : description
+                }
+                missingCards={missingCards}
+                discordUser={discordUser}
+                collectionLoaded={collectionLoaded}
+                tutorialUrl={tutorialUrl}
+                youtubeEmbedUrl={youtubeEmbedUrl}
+                isAdmin={isAdmin}
+                ownerName={ownerName}
+                showSuggestDeck={showSuggestDeck}
+                suggestStatus={suggestStatus}
+                suggestMessage={suggestMessage}
+                suggestCooldown={suggestCooldown}
+                suggestionId={suggestionId}
+                versionSource={versionSource}
+                versionDeckId={versionDeckId}
+                viewedVersion={viewedVersion}
+                onSelectVersion={handleSelectVersion}
+                versionSelectorKey={versionSelectorKey}
+                versionActionLoading={versionActionLoading}
+                versionActionError={versionActionError}
+                versionActionMessage={versionActionMessage}
+                onStartVersionDraft={handleStartVersionDraft}
+                onRestoreVersion={handleRestoreVersion}
+                isHistoricalVersion={viewingOldVersion}
+                versionNumber={viewedVersion?.version_number}
+                onVersionsLoaded={handleVersionsLoaded}
+                availableVersions={availableVersions}
+                canManageVersions={canManageVersions}
+              />
+            </div>
           </div>
-        </div>
-      </dialog>
-    </div>
+        </dialog>
+      </div>
+
+     {canManageVersions && showVersionModal && (
+        <AddDeckModal
+          open={showVersionModal}
+          allCards={allCards}
+          isAdmin
+          historicalVersion
+          initialDeck={deck}
+          onAdd={null}
+          onCreateVersion={handleUploadVersion}
+          onClose={handleCancelVersionDraft}
+          onComplete={() => {}}
+        />
+      )}
+    </>
   );
 }
 

@@ -17,8 +17,8 @@ import {
   normalizeStatus,
 } from "../../utils/adminSuggestions.js";
 
-import "../../css/decklists.css";
-import "../../css/modals/deckModal.css";
+import "../../css/deck/deckListing.css";
+import "../../css/deck/deckModal.css";
 import "../../css/modals/userDeckSuggestionCard.css";
 
 const CONSENT_LABELS = {

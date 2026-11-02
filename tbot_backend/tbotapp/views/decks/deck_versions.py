@@ -815,7 +815,9 @@ def deck_version_delete(request, source, deck_id, version_id):
             version = DeckVersion.objects.select_for_update().filter(
                 pk=version_id,
                 source_type=source,
-                deck_id=str(deck.id),
+                deck_id=str(
+    deck.id if source == "user_deck" else deck.deckid
+),
             ).first()
 
             if version is None:
@@ -829,7 +831,9 @@ def deck_version_delete(request, source, deck_id, version_id):
 
             later_versions = DeckVersion.objects.select_for_update().filter(
                 source_type=source,
-                deck_id=str(deck.id),
+                deck_id=str(
+    deck.id if source == "user_deck" else deck.deckid
+),
                 version_number__gt=deleted_number,
             ).order_by("version_number")
 

@@ -73,8 +73,8 @@ function HomePage() {
                 decks by hero, class, archetype, category, name, and more.
               </p>
               <div className="grave-links">
-                <Link to="/decklists">Current Decks</Link>
-                <Link to="/legacydecks">Older Decks </Link>
+                <Link to="/decklists">Browse Current Decks</Link>
+                <Link to="/legacydecks">Find Older Decks </Link>
               </div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import AddDeckModal from "../modals/addDeckModal.jsx";
 import EditDeckModal from "../modals/editDeckModal.jsx";
@@ -685,6 +685,8 @@ function DeckCardModal(props) {
     collectionLoaded = false,
     discordUser = null,
     versionSource,
+    requestedVersionId,
+    onVersionUrlChange,
   } = props;
 
   const [viewedVersion, setViewedVersion] = useState(null);
@@ -698,13 +700,36 @@ function DeckCardModal(props) {
   const [availableVersions, setAvailableVersions] = useState([]);
 
   const handleVersionsLoaded = useCallback((versions) => {
-    setAvailableVersions(versions);
-  }, []);
+  setAvailableVersions(versions);
+}, []);
+
+useEffect(() => {
+  if (!availableVersions.length) return;
+
+  if (!requestedVersionId) {
+    if (viewedVersion) {
+      setViewedVersion(null);
+    }
+    return;
+  }
+
+  const matchingVersion = availableVersions.find(
+    (version) =>
+      String(version.version_number) === String(requestedVersionId),
+  );
+
+  if (
+    matchingVersion &&
+    String(viewedVersion?.id) !== String(matchingVersion.id)
+  ) {
+    setViewedVersion(matchingVersion);
+  }
+}, [requestedVersionId, availableVersions]);
   const isEditingDisplayedDeck = editing || editingHistoricalVersion;
-const versionDeckId =
-  versionSource === "user_deck"
-    ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
-    : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id);
+  const versionDeckId =
+    versionSource === "user_deck"
+      ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
+      : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id);
   const viewingOldVersion = Boolean(viewedVersion);
 
   const displayDeck = useMemo(() => {
@@ -1023,13 +1048,14 @@ const versionDeckId =
   const youtubeEmbedUrl = getYouTubeEmbedUrl(tutorialUrl);
 
   const handleSelectVersion = (version) => {
-    resetHistoricalEditImageState?.();
-    setEditingHistoricalVersion(false);
-    setViewedVersion(version);
-    setVersionActionError("");
-    setVersionActionMessage("");
-    setImgError(false);
-  };
+  resetHistoricalEditImageState?.();
+  setEditingHistoricalVersion(false);
+  setViewedVersion(version);
+  setVersionActionError("");
+  setVersionActionMessage("");
+  setImgError(false);
+  onVersionUrlChange?.(version?.version_number ?? null);
+};
 
   const handleClose = () => {
     resetHistoricalEditImageState?.();
@@ -1101,7 +1127,7 @@ const versionDeckId =
                 isSaving={isSaving || versionActionLoading}
                 isAdmin={isAdmin}
                 copied={copied}
-                handleShare={handleShare}
+                handleShare={() => handleShare(viewingOldVersion ? viewedVersion : null)}
                 showSuggestDeck={showSuggestDeck}
                 checkingLogin={checkingLogin}
                 suggesting={suggesting}
@@ -1187,7 +1213,7 @@ const versionDeckId =
         </dialog>
       </div>
 
-     {canManageVersions && showVersionModal && (
+      {canManageVersions && showVersionModal && (
         <AddDeckModal
           open={showVersionModal}
           allCards={allCards}

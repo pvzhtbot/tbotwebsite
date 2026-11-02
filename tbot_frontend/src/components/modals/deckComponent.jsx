@@ -72,13 +72,14 @@ function DeckCard({
 
   const [heroColor1, heroColor2] = getHeroColors(deck.hero);
 
-  const sourceDeckId =
-    deck.source_deck_id ??
-    deck.sourceDeckId ??
-    (isUserDeck
-      ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
-      : (deck.deckid ?? deck.deckID ?? deck.deckId)) ??
-    "";
+  const sourceDeckId = isUserDeck
+    ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
+    : (deck.source_deck_id ??
+      deck.sourceDeckId ??
+      deck.deckid ??
+      deck.deckID ??
+      deck.deckId ??
+      "");
 
   const deckId = sourceDeckId;
 
@@ -300,7 +301,7 @@ function DeckCard({
     const next = new URLSearchParams(searchParams);
 
     next.set("deck", shareDeckKey);
-
+    next.delete("version");
     if (savedDeckTab) {
       next.set("tab", "saved");
     } else {
@@ -342,7 +343,7 @@ function DeckCard({
       const next = new URLSearchParams(searchParams);
 
       next.delete("deck");
-
+      next.delete("version");
       if (savedDeckTab) {
         next.delete("tab");
       }
@@ -350,7 +351,17 @@ function DeckCard({
       setSearchParams(next);
     }
   };
+  const handleVersionUrlChange = (versionNumber) => {
+    const next = new URLSearchParams(searchParams);
 
+    if (versionNumber) {
+      next.set("version", String(versionNumber));
+    } else {
+      next.delete("version");
+    }
+
+    setSearchParams(next);
+  };
   const handleSaveDeck = async () => {
     if (isSavedDeck) {
       return;
@@ -538,7 +549,7 @@ function DeckCard({
     }
   };
 
-  const handleShare = async () => {
+  const handleShare = async (version = null) => {
     if (isAdmin || !deckKey) {
       return;
     }
@@ -560,6 +571,12 @@ function DeckCard({
 
     if (!shareUrl) {
       return;
+    }
+
+    if (version?.version_number) {
+      shareUrl.searchParams.set("version", String(version.version_number));
+    } else {
+      shareUrl.searchParams.delete("version");
     }
 
     try {
@@ -701,6 +718,8 @@ function DeckCard({
         collectionLoaded={collectionLoaded}
         discordUser={discordUser}
         versionSource={resolvedVersionSource}
+        requestedVersionId={searchParams.get("version")}
+        onVersionUrlChange={handleVersionUrlChange}
         historicalEditImageFile={historicalEditImageFile}
         historicalEditImagePreview={historicalEditImagePreview}
         historicalEditImgError={historicalEditImgError}

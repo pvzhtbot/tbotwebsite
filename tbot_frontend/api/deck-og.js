@@ -24,6 +24,7 @@ const PAGE_METADATA = {
     title: "Card Information - Tbot",
     description:
       "Search and explore Plants vs. Zombies Heroes cards, abilities, stats, traits, sets, and rarities.",
+    image: "https://cdn.pvzhtbot.com/art/airheadz/card_info_banner.webp"
   },
   "/heroinfo": {
     title: "Hero Information - Tbot",

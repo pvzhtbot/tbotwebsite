@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 
 import { API_BASE_URL } from "../../utils/api.js";
@@ -11,6 +12,48 @@ function getVersionName(version) {
     version.name ||
     "Untitled deck"
   );
+}
+
+function getDisplayedVersions(mode, availableVersions, versions) {
+  return mode === "select" ? availableVersions : versions;
+}
+
+function getSelectedVersionLabel(
+  mode,
+  selectedOption,
+  selectedVersion,
+  currentNumber,
+) {
+  if (mode === "select") {
+    if (!selectedOption) return "Select version...";
+
+    return `v${selectedOption.version_number} · ${getVersionName(selectedOption)}`;
+  }
+
+  if (!selectedVersion) {
+    return `Current (v${currentNumber})`;
+  }
+
+  return `v${selectedVersion.version_number} · ${getVersionName(selectedVersion)}`;
+}
+
+function filterVersionOptions(versions, search) {
+  const query = search.trim().toLowerCase();
+
+  if (!query) return versions;
+
+  return versions.filter((version) => {
+    const versionName = getVersionName(version).toLowerCase();
+    const versionNumber = String(version.version_number);
+    const versionLabel = String(version.version_label ?? "").toLowerCase();
+
+    return (
+      versionName.includes(query) ||
+      `v${versionNumber}`.includes(query) ||
+      versionNumber.includes(query) ||
+      versionLabel.includes(query)
+    );
+  });
 }
 
 function DeckVersionSelect({
@@ -29,77 +72,80 @@ function DeckVersionSelect({
   const dropdownRef = useRef(null);
   const searchRef = useRef(null);
 
- useEffect(() => {
-  if (mode !== "history") return undefined;
+  useEffect(() => {
+    if (mode !== "history") return undefined;
 
-  if (!source || !deckId) {
-    setVersions([]);
-    onVersionsLoaded?.([]);
-    return undefined;
-  }
-
-  const controller = new AbortController();
-
-  const loadVersions = async () => {
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/tbotapp/deck-versions/${source}/${encodeURIComponent(
-          deckId,
-        )}/`,
-        {
-          method: "GET",
-          credentials: "include",
-          signal: controller.signal,
-          headers: {
-            Accept: "application/json",
-          },
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          `Version request failed with status ${response.status}`,
-        );
-      }
-
-      const data = await response.json();
-
-      const loadedVersions = Array.isArray(data?.versions)
-        ? data.versions
-        : [];
-
-      if (controller.signal.aborted) return;
-
-      setVersions(loadedVersions);
-      onVersionsLoaded?.(loadedVersions);
-    } catch (err) {
-      if (err.name !== "AbortError" && !controller.signal.aborted) {
-        console.error("Unable to load deck versions:", err);
-        setVersions([]);
-        onVersionsLoaded?.([]);
-      }
+    if (!source || !deckId) {
+      setVersions([]);
+      onVersionsLoaded?.([]);
+      return undefined;
     }
-  };
 
-  void loadVersions();
+    const controller = new AbortController();
 
-  return () => controller.abort();
-}, [mode, source, deckId, onVersionsLoaded]);
+    const loadVersions = async () => {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/tbotapp/deck-versions/${source}/${encodeURIComponent(
+            deckId,
+          )}/`,
+          {
+            method: "GET",
+            credentials: "include",
+            signal: controller.signal,
+            headers: {
+              Accept: "application/json",
+            },
+          },
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `Version request failed with status ${response.status}`,
+          );
+        }
+
+        const data = await response.json();
+
+        const loadedVersions = Array.isArray(data?.versions)
+          ? data.versions
+          : [];
+
+        if (controller.signal.aborted) return;
+
+        setVersions(loadedVersions);
+        onVersionsLoaded?.(loadedVersions);
+      } catch (err) {
+        if (err.name !== "AbortError" && !controller.signal.aborted) {
+          console.error("Unable to load deck versions:", err);
+          setVersions([]);
+          onVersionsLoaded?.([]);
+        }
+      }
+    };
+
+    void loadVersions();
+
+    return () => controller.abort();
+  }, [mode, source, deckId, onVersionsLoaded]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
 
+    const closeDropdown = () => {
+      setIsOpen(false);
+      setSearch("");
+    };
+
     const handlePointerDown = (event) => {
       if (!dropdownRef.current?.contains(event.target)) {
-        setIsOpen(false);
-        setSearch("");
+        closeDropdown();
       }
     };
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setIsOpen(false);
-        setSearch("");
+        closeDropdown();
       }
     };
 
@@ -114,7 +160,11 @@ function DeckVersionSelect({
     };
   }, [isOpen]);
 
-  const displayedVersions = mode === "select" ? availableVersions : versions;
+  const displayedVersions = getDisplayedVersions(
+    mode,
+    availableVersions,
+    versions,
+  );
 
   if (mode === "history" && versions.length === 0) {
     return null;
@@ -131,29 +181,14 @@ function DeckVersionSelect({
         )
       : null;
 
-  const selectedLabel =
-  mode === "select"
-    ? selectedOption
-      ? `v${selectedOption.version_number} · ${getVersionName(selectedOption)}`
-      : "Select version..."
-    : selectedVersion
-      ? `v${selectedVersion.version_number} · ${getVersionName(selectedVersion)}`
-      : `Current (v${currentNumber})`;
+  const selectedLabel = getSelectedVersionLabel(
+    mode,
+    selectedOption,
+    selectedVersion,
+    currentNumber,
+  );
 
-  const filteredVersions = displayedVersions.filter((version) => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) return true;
-
-    return (
-      getVersionName(version).toLowerCase().includes(query) ||
-      `v${version.version_number}`.toLowerCase().includes(query) ||
-      String(version.version_number).includes(query) ||
-      String(version.version_label ?? "")
-        .toLowerCase()
-        .includes(query)
-    );
-  });
+  const filteredVersions = filterVersionOptions(displayedVersions, search);
 
   const handleSelect = (version) => {
     onSelect(version);

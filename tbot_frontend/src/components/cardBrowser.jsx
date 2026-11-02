@@ -722,7 +722,13 @@ function CardBrowser({
           </button>
         </div>
       )}
-
+      {!userCollection && (
+        <img
+          className="info-banner"
+          src="https://cdn.pvzhtbot.com/art/airheadz/card_info_banner.webp"
+          alt="Info Banner"
+        />
+      )}
       <Filters
         side={side}
         changeSide={changeSide}

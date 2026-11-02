@@ -35,7 +35,7 @@ body {
       rgba(16, 20, 22, 0.62),
       rgba(16, 20, 22, 0.62)
     ),
-    url("https://cdn.pvzhtbot.com/art/home_backgound_by_flowerr.webp");
+    url("https://cdn.pvzhtbot.com/art/flowerr/home_backgound.webp");
   background-size: cover;
     background-position: 20% 40%;
   background-repeat: no-repeat;
@@ -150,7 +150,11 @@ body {
   color: #101416;
   font-weight: 600;
   text-decoration: none;
-  transition: 0.2s ease;
+  transition:
+  background-color 0.2s ease,
+  color 0.2s ease,
+  border-color 0.2s ease,
+  transform 0.2s ease;
 }
 
 .hero-actions a:hover {
@@ -251,7 +255,12 @@ body {
     border-color 0.2s ease,
     transform 0.2s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-link a, .feature-command,
+.quick-answer-card {
+    transition: none;
+  }
+}
 .quick-answer-card {
   min-height: 300px;
 }
@@ -263,7 +272,7 @@ body {
       rgba(16, 20, 22, 0.18),
       rgba(16, 20, 22, 0.18)
     ),
-    url("https://cdn.pvzhtbot.com/art/beastly_grave.webp");
+    url("https://cdn.pvzhtbot.com/art/flowerr/beastly_grave.webp");
   background-size:
     100% 100%,
     271.19% 300%;
@@ -279,7 +288,7 @@ body {
       rgba(16, 20, 22, 0.18),
       rgba(16, 20, 22, 0.18)
     ),
-    url("https://cdn.pvzhtbot.com/art/brainy_grave.webp");
+    url("https://cdn.pvzhtbot.com/art/flowerr/brainy_grave.webp");
   background-size:
     100% 100%,
     253.97% 338.03%;
@@ -295,7 +304,7 @@ body {
       rgba(16, 20, 22, 0.18),
       rgba(16, 20, 22, 0.18)
     ),
-    url("https://cdn.pvzhtbot.com/art/crazy_grave.webp");
+    url("https://cdn.pvzhtbot.com/art/flowerr/crazy_grave.webp");
   background-size:
     100% 100%,
     293.58% 261.82%;
@@ -311,7 +320,7 @@ body {
       rgba(16, 20, 22, 0.18),
       rgba(16, 20, 22, 0.18)
     ),
-    url("https://cdn.pvzhtbot.com/art/hearty_grave.webp");
+    url("https://cdn.pvzhtbot.com/art/flowerr/hearty_grave.webp");
   background-size:
     100% 100%,
     239.25% 288%;
@@ -327,7 +336,7 @@ body {
       rgba(16, 20, 22, 0.18),
       rgba(16, 20, 22, 0.18)
     ),
-    url("https://cdn.pvzhtbot.com/art/sneaky_grave.webp");
+    url("https://cdn.pvzhtbot.com/art/flowerr/sneaky_grave.webp");
   background-size:
     100% 100%,
     238.81% 309.01%;

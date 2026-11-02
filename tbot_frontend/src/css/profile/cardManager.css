@@ -353,7 +353,11 @@
     border-color 0.15s ease,
     transform 0.15s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .user-card-manager-back-admin {
+    transition: none;
+  }
+}
 .user-card-manager-back-admin:hover {
   background: #8fe38b;
   color: #101416;

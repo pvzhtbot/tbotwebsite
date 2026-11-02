@@ -12,13 +12,13 @@ const PAGE_METADATA = {
     title: "Tbot - Plants vs. Zombies Heroes",
     description:
       "A community database for Plants vs. Zombies Heroes cards, heroes, decks, collections, and strategy.",
-    image: "https://cdn.pvzhtbot.com/art/home_backgound_by_flowerr.webp",
+    image: "https://cdn.pvzhtbot.com/art/flowerr/home_backgound.webp",
   },
   "/decklists": {
     title: "Decklists - Tbot",
     description:
       "Browse the Tbot Plants vs. Zombies Heroes community deck database.",
-    image: "https://cdn.pvzhtbot.com/art/main_deck_banner.webp",
+    image: "https://cdn.pvzhtbot.com/art/airheadz/main_deck_banner.webp",
   },
   "/cardinfo": {
     title: "Card Information - Tbot",
@@ -39,13 +39,13 @@ const PAGE_METADATA = {
     title: "Legacy Decks - Tbot",
     description:
       "Browse the older Tbot Plants vs. Zombies Heroes deck database.",
-    image: "https://cdn.pvzhtbot.com/art/legacy_deck_banner.webp",
+    image: "https://cdn.pvzhtbot.com/art/airheadz/legacy_deck_banner.webp",
   },
   "/publicdecks": {
     title: "Public Decks - Tbot",
     description:
       "Browse public Plants vs. Zombies Heroes decks uploaded by the Tbot community.",
-    image: "https://cdn.pvzhtbot.com/art/public_deck_banner.webp",
+    image: "https://cdn.pvzhtbot.com/art/airheadz/public_deck_banner.webp",
   },
   "/deckbuilders": {
     title: "Deckbuilders - Tbot",
@@ -616,7 +616,7 @@ async function resolveDeckVersionMetadata(deck, sourceType, versionNumber) {
 
   return deckToOg({
     ...deck,
-    ...(version.data || {}),
+    ...(version.data),
   });
 }
 async function fetchProfile(slug) {

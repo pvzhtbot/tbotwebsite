@@ -114,7 +114,11 @@
     transform 0.2s ease,
     box-shadow 0.2s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .user-dashboard-back-button, .user-dashboard-card  {
+    transition: none;
+  }
+}
 .user-dashboard-card:hover {
   border-color: #8fe38b;
   background: #191d20;

@@ -72,53 +72,54 @@ function DeckCard({
 
   const [heroColor1, heroColor2] = getHeroColors(deck.hero);
 
-  const defaultSourceType = legacy
-  ? "legacy"
-  : isUserDeck
-    ? "user_deck"
-    : "deck";
+  let defaultSourceType = "deck";
 
-const sourceType = String(
-  deck.source_type ?? deck.sourceType ?? defaultSourceType,
-)
-  .trim()
-  .toLowerCase();
+  if (legacy) {
+    defaultSourceType = "legacy";
+  } else if (isUserDeck) {
+    defaultSourceType = "user_deck";
+  }
 
-const resolvedVersionSource =
-  versionSource ??
-  (sourceType === "decklist" ? "deck" : sourceType);
+  const sourceType = String(
+    deck.source_type ?? deck.sourceType ?? defaultSourceType,
+  )
+    .trim()
+    .toLowerCase();
 
-const sourceDeckId =
-  sourceType === "user_deck"
-    ? deck.source_deck_id ??
-      deck.sourceDeckId ??
-      deck.id ??
-      deck.deckid ??
-      ""
-    : deck.source_deck_id ??
-      deck.sourceDeckId ??
-      deck.deckid ??
-      deck.deckID ??
-      deck.deckId ??
-      deck.id ??
-      "";
+  const resolvedVersionSource =
+    versionSource ?? (sourceType === "decklist" ? "deck" : sourceType);
 
-const deckId = sourceDeckId;
+  const sourceDeckId =
+    sourceType === "user_deck"
+      ? (deck.source_deck_id ??
+        deck.sourceDeckId ??
+        deck.id ??
+        deck.deckid ??
+        "")
+      : (deck.source_deck_id ??
+        deck.sourceDeckId ??
+        deck.deckid ??
+        deck.deckID ??
+        deck.deckId ??
+        deck.id ??
+        "");
 
-const versionDeckId =
-  resolvedVersionSource === "user_deck"
-    ? deck.source_deck_id ??
-      deck.sourceDeckId ??
-      deck.id ??
-      deck.deckid ??
-      ""
-    : deck.source_deck_id ??
-      deck.sourceDeckId ??
-      deck.deckid ??
-      deck.deckID ??
-      deck.deckId ??
-      deck.id ??
-      "";
+  const deckId = sourceDeckId;
+
+  const versionDeckId =
+    resolvedVersionSource === "user_deck"
+      ? (deck.source_deck_id ??
+        deck.sourceDeckId ??
+        deck.id ??
+        deck.deckid ??
+        "")
+      : (deck.source_deck_id ??
+        deck.sourceDeckId ??
+        deck.deckid ??
+        deck.deckID ??
+        deck.deckId ??
+        deck.id ??
+        "");
 
   const deckKey = String(deckId || deck.name || "").trim();
 
@@ -668,7 +669,9 @@ const versionDeckId =
   const editImage = getCacheBustedImageUrl(editImagePreview, deck.updated_date);
 
   const dateLabel =
-    decklists || deckbuilder || legacy || admin ? "Suggested on" : "Added on";
+  !isUserDeck && (decklists || deckbuilder || legacy || admin)
+    ? "Suggested on"
+    : "Added on";
 
   return (
     <>

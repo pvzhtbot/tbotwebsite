@@ -255,7 +255,13 @@
     color 0.2s ease,
     transform 0.2s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+ .user-social-link, .user-card, 
+.user-profile-button,
+.user-decklists-button  {
+    transition: none;
+  }
+}
 .user-profile-button {
   border: 1px solid #363e42;
   background: #202529;

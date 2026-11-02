@@ -1,6 +1,6 @@
 import { formatCost, hasValue } from "../../utils/deckCardHelpers";
 function removeBudgetCost(name) {
-  return String(name || "").replace(/\s+\d+$/, "").trim();
+  return String(name || "").replace(/\s\d+$/, "").trim();
 }
 const ARCHETYPE_ICONS = {
   aggro: "⚡",

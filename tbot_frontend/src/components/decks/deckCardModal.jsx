@@ -8,7 +8,7 @@ import DeckVersionSelect from "../decks/deckVersionSelect.jsx";
 import DeckCardAdminActions from "../decks/deckCardAdminActions";
 function removeBudgetCost(name) {
   return String(name || "")
-    .replace(/\s+\d+$/, "")
+    .replace(/\s\d+$/, "")
     .trim();
 }
 import {

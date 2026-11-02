@@ -329,7 +329,11 @@ transition:
 background 0.15s ease,
 transform 0.15s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .navbar-discord-login  {
+    transition: none;
+  }
+}
 .navbar-discord-login:hover {
 background: #4752c4;
 color: #ffffff;

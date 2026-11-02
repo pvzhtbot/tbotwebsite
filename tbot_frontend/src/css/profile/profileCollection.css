@@ -26,7 +26,11 @@
     filter 0.12s ease,
     box-shadow 0.12s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .profile-collection-card {
+    transition: none;
+  }
+}
 .profile-collection-card:hover {
   transform: translateY(-5px) scale(1.025);
   filter: brightness(1.06);

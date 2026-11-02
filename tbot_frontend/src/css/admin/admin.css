@@ -1,76 +1,52 @@
 .admin-page {
   min-height: calc(100vh - 80px);
-
   display: flex;
-
   background: #101416;
-
   color: #f2f2f2;
 }
 
 .admin-sidebar {
   width: 250px;
-
   min-width: 250px;
-
   min-height: calc(100vh - 80px);
-
   display: flex;
-
   flex-direction: column;
-
   background: #15181b;
-
   border-right: 1px solid #292d30;
 }
 
 .admin-sidebar-header {
   padding: 28px 24px;
-
   border-bottom: 1px solid #292d30;
 }
 
 .admin-title {
   font-size: 24px;
-
   font-weight: 800;
-
   letter-spacing: 2px;
 }
 
 .admin-subtitle {
   margin-top: 2px;
-
   color: #8fe38b;
-
   font-size: 12px;
-
   font-weight: 700;
-
   letter-spacing: 3px;
 }
 
 .admin-sidebar-nav {
   flex: 1;
-
   padding: 18px 12px;
-
   overflow-y: auto;
 }
 
 .admin-sidebar-nav a {
   display: block;
-
   padding: 9px 12px;
-
   color: #b8b8b8;
-
   text-decoration: none;
-
   font-size: 14px;
-
   border-radius: 6px;
-
   transition:
     background 0.15s ease,
     color 0.15s ease;
@@ -78,15 +54,12 @@
 
 .admin-sidebar-nav a:hover {
   background: #202427;
-
   color: #ffffff;
 }
 
 .admin-sidebar-nav > a.active {
   background: #202427;
-
   color: #8fe38b;
-
   font-weight: 600;
 }
 
@@ -96,11 +69,8 @@
 
 .admin-nav-heading {
   padding: 0 12px 6px;
-
   color: #ffffff;
-
   font-size: 13px;
-
   font-weight: 700;
 }
 
@@ -110,15 +80,12 @@
 
 .admin-sidebar-footer {
   padding: 18px 24px;
-
   border-top: 1px solid #292d30;
 }
 
 .admin-sidebar-footer a {
   color: #8f969a;
-
   text-decoration: none;
-
   font-size: 13px;
 }
 
@@ -128,69 +95,45 @@
 
 .admin-content {
   flex: 1;
-
   min-width: 0;
-
   padding: 42px;
-
   box-sizing: border-box;
 }
 
 .admin-content-header {
   display: flex;
-
   align-items: flex-start;
-
   justify-content: space-between;
-
   gap: 24px;
-
   margin-bottom: 32px;
 }
 
 .admin-content-header h1 {
   margin: 0;
-
   color: #ffffff;
-
   font-size: 32px;
-
   font-weight: 700;
 }
 
 .admin-content-header p {
   margin: 8px 0 0;
-
   color: #92999d;
-
   font-size: 15px;
 }
 
 .admin-add-button {
   display: inline-flex;
-
   align-items: center;
-
   justify-content: center;
-
   flex-shrink: 0;
-
   padding: 10px 16px;
-
   background: #8fe38b;
-
   color: #101416;
-
   border: 1px solid #8fe38b;
-
   border-radius: 6px;
-
   font-size: 14px;
-
   font-weight: 700;
-
   text-decoration: none;
-
   transition:
     background 0.15s ease,
     border-color 0.15s ease,
@@ -199,78 +142,60 @@
 
 .admin-add-button:hover {
   background: #a6efa2;
-
   border-color: #a6efa2;
-
   color: #101416;
-
   transform: translateY(-1px);
 }
 
 .admin-dashboard-grid {
   display: grid;
-
   grid-template-columns: repeat(2, minmax(0, 1fr));
-
   gap: 20px;
-
   max-width: 1000px;
 }
 
 .admin-dashboard-card {
   min-height: 150px;
-
   padding: 24px;
-
   display: flex;
-
   flex-direction: column;
-
   justify-content: space-between;
-
   background: #15181b;
-
   border: 1px solid #292d30;
-
   border-radius: 10px;
-
   color: #ffffff;
-
   text-decoration: none;
-
   transition:
     border-color 0.15s ease,
     background 0.15s ease,
     transform 0.15s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .admin-add-button,
+  .admin-dashboard-card {
+    transition: none;
+  }
+}
 .admin-dashboard-card:hover {
   background: #1a1e21;
-
   border-color: #8fe38b;
-
   transform: translateY(-2px);
 }
 
 .admin-card-label {
   font-size: 21px;
-
   font-weight: 700;
 }
 
 .admin-card-action {
   color: #8fe38b;
-
   font-size: 14px;
-
   font-weight: 600;
 }
 
 .admin-decklists-content {
   width: 100%;
-
   min-width: 0;
-
   overflow-x: hidden;
 }
 
@@ -286,107 +211,73 @@
 
 .admin-deck-browser .deck-browser {
   width: 100%;
-
   max-width: none;
 }
 
 .admin-deck-grid {
   display: grid;
-
   grid-template-columns: repeat(2, minmax(0, 1fr));
-
   gap: 24px;
-
   width: 100%;
-
   margin-top: 20px;
 }
 
 .admin-deck-wrapper {
   min-width: 0;
-
   width: 100%;
-
   display: flex;
-
   flex-direction: column;
 }
 
 .admin-deck-wrapper .deck-listing-card {
   width: 100%;
-
   min-width: 0;
-
   margin: 0;
-
   display: grid;
-
   grid-template-columns:
     minmax(0, 58%)
     minmax(0, 42%);
-
   align-items: stretch;
-
   box-sizing: border-box;
 }
 
 .admin-deck-wrapper .deck-card-image-only {
   width: 100%;
-
   min-width: 0;
-
   box-sizing: border-box;
 }
 
 .admin-deck-wrapper .deck-card-image-only img {
   display: block;
-
   width: 100%;
-
   max-width: 100%;
-
   height: auto;
-
   object-fit: contain;
 }
 
 .admin-deck-wrapper .deck-listing-info {
   min-width: 0;
-
   width: 100%;
-
   box-sizing: border-box;
-
   padding: 20px 18px;
-
   overflow: hidden;
 }
 
 .admin-deck-wrapper .deck-listing-info h3 {
   margin: 0 0 18px;
-
   max-width: 100%;
-
   color: #ffffff;
-
   font-size: 25px;
-
   line-height: 1.15;
-
   font-weight: 800;
-
   overflow-wrap: anywhere;
 }
 
 .admin-deck-wrapper .deck-listing-info p {
   margin: 8px 0;
-
   color: #d7d7d7;
-
   font-size: 17px;
-
   line-height: 1.35;
-
   overflow-wrap: anywhere;
 }
 
@@ -396,17 +287,13 @@
 
 .admin-deck-wrapper .deck-listing-info .creator-field {
   display: flex;
-
   flex-wrap: wrap;
-
   gap: 5px;
-
   align-items: baseline;
 }
 
 .admin-deck-wrapper .creator-value {
   min-width: 0;
-
   overflow-wrap: anywhere;
 }
 
@@ -420,101 +307,65 @@
 
 .admin-deck-wrapper .view-details-btn {
   width: calc(100% - 20px);
-
   margin: 10px;
-
   min-height: 38px;
-
   font-size: 14px;
 }
 
 .admin-results-count {
   margin: 18px 0;
-
   color: #92999d;
-
   font-size: 16px;
 }
 
 .admin-error {
   margin: 20px 0;
-
   padding: 14px 16px;
-
   background: #24191b;
-
   border: 1px solid #5a3034;
-
   border-radius: 6px;
-
   color: #ff9a9a;
-
   font-size: 14px;
 }
 
 .admin-no-results {
   padding: 40px 20px;
-
   text-align: center;
-
   color: #92999d;
-
   font-size: 15px;
 }
 
 .admin-loading {
   width: 100%;
-
   min-height: 220px;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   color: #92999d;
-
   font-size: 15px;
-
   background: #15181b;
-
   border: 1px solid #292d30;
-
   border-radius: 10px;
 }
 
 .admin-delete-overlay {
   position: fixed;
-
   inset: 0;
-
   z-index: 100000;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   background: rgba(0, 0, 0, 0.55);
 }
 
 .admin-delete-dialog {
   padding: 18px 24px;
-
   background: #15181b;
-
   border: 1px solid #333;
-
   border-radius: 8px;
-
   color: #ffffff;
-
   font-size: 14px;
-
   font-weight: 600;
-
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
@@ -525,7 +376,6 @@
 
   .admin-deck-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-
     gap: 18px;
   }
 
@@ -541,13 +391,11 @@
 
   .admin-deck-wrapper .deck-listing-info h3 {
     font-size: 22px;
-
     margin-bottom: 14px;
   }
 
   .admin-deck-wrapper .deck-listing-info p {
     font-size: 15px;
-
     margin: 7px 0;
   }
 }
@@ -555,7 +403,6 @@
 @media (max-width: 900px) {
   .admin-sidebar {
     width: 220px;
-
     min-width: 220px;
   }
 
@@ -579,7 +426,6 @@
 
   .admin-deck-wrapper .deck-listing-info h3 {
     font-size: 20px;
-
     line-height: 1.15;
   }
 

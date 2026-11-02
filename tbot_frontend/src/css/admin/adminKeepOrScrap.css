@@ -76,7 +76,20 @@
     color 0.18s ease,
     transform 0.18s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .admin-kos-primary-button,
+.admin-kos-secondary-button,
+.admin-kos-outline-button,
+.admin-kos-edit-button,
+.admin-kos-delete-button,
+.admin-kos-edit-small,
+.admin-kos-delete-small,
+.admin-kos-danger-button,
+.admin-kos-upload-button,
+.admin-kos-remove-image {
+    transition: none;
+  }
+}
 .admin-kos-primary-button {
   min-height: 42px;
   padding: 0 18px;

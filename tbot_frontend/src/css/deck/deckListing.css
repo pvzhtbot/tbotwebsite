@@ -37,7 +37,11 @@
     border-color 0.22s ease,
     box-shadow 0.22s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .deck-listing-card {
+    transition: none;
+  }
+}
 .deck-listing-card:hover {
   transform: translateY(-5px);
   border-color: #8fe38b;

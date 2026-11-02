@@ -52,7 +52,19 @@ function AddDeckModal({
   const [imgError, setImgError] = useState(false);
   const [openDatePicker, setOpenDatePicker] = useState(null);
   const [validationError, setValidationError] = useState(null);
+  let saveButtonText;
 
+  if (saving) {
+    if (historicalVersion) {
+      saveButtonText = "Creating...";
+    } else {
+      saveButtonText = "Adding...";
+    }
+  } else if (historicalVersion) {
+    saveButtonText = "Create Historical Version";
+  } else {
+    saveButtonText = "Add Deck";
+  }
   const [form, setForm] = useState({
     name: "",
     hero: "",
@@ -730,20 +742,13 @@ function AddDeckModal({
                 >
                   Cancel
                 </button>
-
                 <button
                   type="button"
                   className="admin-modal-save"
                   onClick={handleSave}
                   disabled={saving}
                 >
-                  {saving
-                    ? historicalVersion
-                      ? "Creating..."
-                      : "Adding..."
-                    : historicalVersion
-                      ? "Create Historical Version"
-                      : "Add Deck"}
+                  {saveButtonText}
                 </button>
               </div>
 
@@ -818,7 +823,9 @@ function AddDeckModal({
                           : "Select side first..."
                       }
                       isClearable
-                      isDisabled={!normalizedFormSide || saving || historicalVersion}
+                      isDisabled={
+                        !normalizedFormSide || saving || historicalVersion
+                      }
                       isSearchable
                       styles={selectStyles}
                     />

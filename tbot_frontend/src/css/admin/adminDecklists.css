@@ -47,7 +47,12 @@
     color 0.15s ease,
     transform 0.15s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .admin-back-button,
+  .admin-add-button {
+    transition: none;
+  }
+}
 .admin-back-button {
   background: #202020;
   color: #ffffff;
@@ -489,7 +494,6 @@
   font-size: 1.25rem;
   font-weight: 700;
 }
-
 
 .admin-decklists-page .deck-grid {
   width: 100%;

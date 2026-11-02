@@ -66,45 +66,45 @@ function HomePage() {
         <div className="feature-grid">
           <div className="feature-command">
             <div className="grave-content">
-              <h3>Decklists</h3>
+              <h3>Deck Database</h3>
               <p>
-                Browse Tbot’s community deck database by hero, class, archetype,
-                category, name, and more. New decks are also tested on Tbot’s
-                YouTube and Twitch channels.
+                Browse Tbot's deck collections, including the current community
+                deck database and older decks from previous versions. Filter
+                decks by hero, class, archetype, category, name, and more.
               </p>
               <div className="grave-links">
                 <Link to="/decklists">Browse Decklists →</Link>
-                <a
-                  href="https://www.youtube.com/@PVZHTbot"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Youtube
-                </a>
-                <a
-                  href="https://www.twitch.tv/pvzhtbot"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Twitch
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div className="feature-command">
-            <div className="grave-content">
-              <h3>Legacy Decks</h3>
-              <p>
-                Browse the older Tbot deck database, including community decks
-                from previous versions of the database.
-              </p>
-              <div className="grave-links">
                 <Link to="/legacydecks">Browse Legacy Decks →</Link>
               </div>
             </div>
           </div>
-
+          <div className="feature-command">
+            <div className="grave-content">
+              <h3>Find Player Decks</h3>
+              <p>
+                Browse public PVZH players and discover the decks they have
+                uploaded to the website.
+              </p>
+              <div className="grave-links">
+                <Link to="/users">Browse Users →</Link>
+                <Link to="/publicdecks">Browse Public Decks →</Link>
+              </div>
+            </div>
+          </div>
+          <div className="feature-command">
+            <div className="grave-content">
+              <h3>Game Information</h3>
+              <p>
+                Explore information on heroes and cards. Search cards by class,
+                cost, attack, health, keywords, tribes, set, and rarity, or look
+                up heroes, their classes, abilities, traits, and stats.
+              </p>
+              <div className="grave-links">
+                <Link to="/cardinfo">Search Cards →</Link>
+                <Link to="/heroinfo">View Heroes →</Link>
+              </div>
+            </div>
+          </div>
           <div className="feature-command">
             <div className="grave-content">
               <h3>Keep or Scrap</h3>
@@ -136,59 +136,6 @@ function HomePage() {
 
           <div className="feature-command">
             <div className="grave-content">
-              <h3>Upload Your Personal Decks</h3>
-              <p>
-                Log in with Discord to create a profile and upload your own
-                decks.
-              </p>
-              <div className="grave-links">
-                <Link to="/dashboard/decks">Manage Your Decks →</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="feature-command">
-            <div className="grave-content">
-              <h3>Find Player Decks</h3>
-              <p>
-                Browse public PVZH players and discover the decks they have
-                uploaded to the website.
-              </p>
-              <div className="grave-links">
-                <Link to="/users">Browse Users →</Link>
-                <Link to="/publicdecks">Browse Public Decks →</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="feature-command">
-            <div className="grave-content">
-              <h3>Card Information</h3>
-              <p>
-                Search the card database by class, cost, attack, health,
-                keywords, tribes, set, rarity, and more.
-              </p>
-              <div className="grave-links">
-                <Link to="/cardinfo">Search Cards →</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="feature-command">
-            <div className="grave-content">
-              <h3>Hero Information</h3>
-              <p>
-                Look up Plant and Zombie heroes, including their classes,
-                abilities, traits, stats, and associated cards.
-              </p>
-              <div className="grave-links">
-                <Link to="/heroinfo">View Heroes →</Link>
-              </div>
-            </div>
-          </div>
-
-          <div className="feature-command">
-            <div className="grave-content">
               <h3>Deckbuilders</h3>
               <p>
                 Meet the deckbuilders behind Tbot and browse the decks they have
@@ -212,6 +159,18 @@ function HomePage() {
               </div>
             </div>
           </div>
+          <div className="feature-command">
+            <div className="grave-content">
+              <h3>PvZ Heroes Servers</h3>
+              <p>
+                Discover PvZ Heroes Discord communities, connect with other
+                players, find tournaments, and join servers to discuss the game.
+              </p>
+              <div className="grave-links">
+                <Link to="/servers">Browse Servers →</Link>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -228,8 +187,7 @@ function HomePage() {
             <div className="grave-content">
               <h3>Create Your Profile</h3>
               <p>
-                Set up a profile with your display name, profile URL, bio,
-                personal decks, and card collection.
+                Set up a profile with your display name, profile URL, and bio.
               </p>
 
               <div className="grave-links">
@@ -282,20 +240,24 @@ function HomePage() {
             </div>
           </div>
 
-          <div className="quick-answer-card">
+          <div className="feature-command">
             <div className="grave-content">
-              <h3>Share Your Decks</h3>
+              <h3>Create & Share Your Decks</h3>
               <p>
-                Share your decks on your profile to Discord for help improving your decks.
+                Log in with Discord to create a profile, upload your personal
+                decks, and share them with the community on Discord to get
+                feedback and improve your decks.
               </p>
 
-              {profileSlug && (
-                <div className="grave-links">
+              <div className="grave-links">
+                <Link to="/dashboard/decks">Manage Your Decks →</Link>
+
+                {profileSlug && (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    View Your Decks →
+                    View Your Profile →
                   </Link>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -39,32 +39,87 @@ import CardRatioEditor from "../admin/cardRatioEditor";
 
 import "../../css/modals/adminModal.css";
 import "../../css/deck/deckModal.css";
-const toPickerDate = (value) => {
-  const date = String(value ?? "").trim();
-
-  if (!date) return "";
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return date;
+function getDeckSaveValidationError({
+  onSave,
+  form,
+  normalizedFormSide,
+  isHistoricalVersion,
+  selectedVersionNumber,
+}) {
+  if (typeof onSave !== "function") {
+    return "Save handler is unavailable.";
   }
 
-  const match = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if (!isValidDeckTutorialUrl(form.deck_doc)) {
+    return "Tutorial URL must be a Google Docs, Word, or YouTube link.";
+  }
 
-  if (!match) return "";
+  if (!normalizedFormSide) {
+    return "Please select Plants or Zombies.";
+  }
 
-  const [, month, day, rawYear] = match;
-  const year = rawYear.length === 2 ? `20${rawYear}` : rawYear;
+  if (!form.hero) {
+    return "Please select a hero.";
+  }
 
-  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-};
+  if (!form.cardsSelected?.length) {
+    return "Please select at least one card.";
+  }
 
-const formatSuggestedDate = (value) => {
-  if (!value) return "";
+  const ratioTotal = sumCardRatios(form.cardsSelected);
 
-  const [year, month, day] = value.split("-");
+  if (ratioTotal !== TARGET_CARD_RATIO_TOTAL) {
+    return `Card ratios must add up to ${TARGET_CARD_RATIO_TOTAL} (currently ${ratioTotal}).`;
+  }
 
-  return `${Number(month)}/${Number(day)}/${year.slice(-2)}`;
-};
+  if (
+    isHistoricalVersion &&
+    (!Number.isInteger(Number(selectedVersionNumber)) ||
+      Number(selectedVersionNumber) < 1)
+  ) {
+    return "Version number must be a positive whole number.";
+  }
+
+  return "";
+}
+
+function getValidCards(cardsSelected, cardOptions) {
+  return cardsSelected.filter((option) =>
+    cardOptions.some(
+      (cardOption) =>
+        String(cardOption.value).toLowerCase() ===
+        String(option?.value || "").toLowerCase(),
+    ),
+  );
+}
+
+function getUpdatedDeckDate({
+  form,
+  originalForm,
+  changed,
+  isHistoricalVersion,
+  deck,
+}) {
+  const updatedDateChanged = form.updated_date !== originalForm?.updated_date;
+
+  if (updatedDateChanged) {
+    return form.updated_date;
+  }
+
+  if (changed && !isHistoricalVersion) {
+    return getTodayDate();
+  }
+
+  if (isHistoricalVersion) {
+    return deck?.updated_date ? toPickerDate(deck.updated_date) : "";
+  }
+
+  if (deck?.updated_date) {
+    return deck.updated_date;
+  }
+
+  return form.updated_date;
+}
 const EditDeckModal = forwardRef(function EditDeckModal(
   {
     deck,
@@ -85,7 +140,6 @@ const EditDeckModal = forwardRef(function EditDeckModal(
   const cardsInitializedRef = useRef(false);
   const initializedDeckRef = useRef("");
   const originalFormRef = useRef(null);
-  const [openDatePicker, setOpenDatePicker] = useState(null);
   const [form, setForm] = useState({
     name: "",
     hero: "",
@@ -131,13 +185,19 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       return;
     }
 
-    setSelectedVersionNumber((current) =>
-      normalizedAvailableVersions.includes(Number(current))
-        ? Number(current)
-        : normalizedAvailableVersions.includes(Number(versionNumber))
-          ? Number(versionNumber)
-          : normalizedAvailableVersions[0],
-    );
+    setSelectedVersionNumber((current) => {
+      let nextVersion;
+
+      if (normalizedAvailableVersions.includes(Number(current))) {
+        nextVersion = Number(current);
+      } else if (normalizedAvailableVersions.includes(Number(versionNumber))) {
+        nextVersion = Number(versionNumber);
+      } else {
+        nextVersion = normalizedAvailableVersions[0];
+      }
+
+      return nextVersion;
+    });
   }, [normalizedAvailableVersions, versionNumber]);
 
   useEffect(() => {
@@ -171,8 +231,6 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       optimization: deck?.optimization ?? "",
       deck_doc: deck?.deck_doc ?? "",
       cards: deck?.cards ?? "",
-      suggested_date: toPickerDate(deck?.suggested_date),
-      updated_date: toPickerDate(deck?.updated_date),
       categorySelected: valuesToOptions(deck?.category ?? ""),
       archetypeSelected: valuesToOptions(deck?.archetype ?? ""),
       cardsSelected: [],
@@ -559,49 +617,19 @@ const EditDeckModal = forwardRef(function EditDeckModal(
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (typeof onSave !== "function") {
-      setCardsError("Save handler is unavailable.");
+    const validationError = getDeckSaveValidationError({
+      onSave,
+      form,
+      normalizedFormSide,
+      isHistoricalVersion,
+      selectedVersionNumber,
+    });
+
+    if (validationError) {
+      setCardsError(validationError);
       return null;
     }
 
-    if (!isValidDeckTutorialUrl(form.deck_doc)) {
-      setCardsError(
-        "Tutorial URL must be a Google Docs, Word, or YouTube link.",
-      );
-      return null;
-    }
-
-    if (!normalizedFormSide) {
-      setCardsError("Please select Plants or Zombies.");
-      return null;
-    }
-
-    if (!form.hero) {
-      setCardsError("Please select a hero.");
-      return null;
-    }
-
-    if (!form.cardsSelected?.length) {
-      setCardsError("Please select at least one card.");
-      return null;
-    }
-
-    const ratioTotal = sumCardRatios(form.cardsSelected);
-
-    if (ratioTotal !== TARGET_CARD_RATIO_TOTAL) {
-      setCardsError(
-        `Card ratios must add up to ${TARGET_CARD_RATIO_TOTAL} (currently ${ratioTotal}).`,
-      );
-      return null;
-    }
-    if (
-      isHistoricalVersion &&
-      (!Number.isInteger(Number(selectedVersionNumber)) ||
-        Number(selectedVersionNumber) < 1)
-    ) {
-      setCardsError("Version number must be a positive whole number.");
-      return null;
-    }
     setCardsError("");
 
     try {
@@ -609,14 +637,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
 
       const hasNewImage = imageFile instanceof File;
 
-      const validCards = form.cardsSelected.filter((option) =>
-        cardOptions.some(
-          (cardOption) =>
-            String(cardOption.value).toLowerCase() ===
-            String(option?.value || "").toLowerCase(),
-        ),
-      );
-
+      const validCards = getValidCards(form.cardsSelected, cardOptions);
       const cardsValue = cardOptionsToRatioLines(validCards);
 
       const payload = {
@@ -643,20 +664,13 @@ const EditDeckModal = forwardRef(function EditDeckModal(
 
       const changed = hasActualChanges(payload);
 
-      const updatedDateChanged =
-        form.updated_date !== originalFormRef.current?.updated_date;
-
-      if (updatedDateChanged) {
-        payload.updated_date = form.updated_date;
-      } else if (changed && !isHistoricalVersion) {
-        payload.updated_date = getTodayDate();
-      } else if (isHistoricalVersion) {
-        payload.updated_date = deck?.updated_date
-          ? toPickerDate(deck.updated_date)
-          : "";
-      } else if (deck?.updated_date) {
-        payload.updated_date = deck.updated_date;
-      }
+      payload.updated_date = getUpdatedDeckDate({
+        form,
+        originalForm: originalFormRef.current,
+        changed,
+        isHistoricalVersion,
+        deck,
+      });
 
       const result = await onSave(deck, payload);
 
@@ -691,7 +705,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
     normalizedFormSide,
     calculatedDeckCost,
     hasActualChanges,
-
+    isHistoricalVersion,
     selectedVersionNumber,
   ]);
 

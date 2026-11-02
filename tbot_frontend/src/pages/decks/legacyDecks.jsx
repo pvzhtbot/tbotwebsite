@@ -605,8 +605,8 @@ function LegacyDecksPage() {
         <div className="deck-browser">
           <img
             className="deck-banner"
-            src="https://cdn.pvzhtbot.com/art/legacy_deck_banner.webp"
-            alt="Deck Banner"
+            src="https://cdn.pvzhtbot.com/art/airheadz/legacy_deck_banner.webp"
+            alt="legacy Deck Banner"
           />
           <div className="tabs">
             <button
@@ -767,7 +767,7 @@ function LegacyDecksPage() {
         )}
       </main>
 
-      <Footer credits />
+      <Footer credits="Credit to AirheadZ for designing the deck banner used on this page." />
     </div>
   );
 }

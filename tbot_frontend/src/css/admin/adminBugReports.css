@@ -703,7 +703,15 @@
   animation: adminBugReportModalIn 0.2s ease-out;
   box-sizing: border-box;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .admin-bugreports-back,
+  .admin-bugreports-refresh,
+  .admin-bugreports-stat,
+  .admin-bugreport-card, .admin-bugreport-modal  {
+    transition: none;
+    animation: none;
+  }
+}
 .admin-bugreport-modal::before {
   content: "";
   position: absolute;

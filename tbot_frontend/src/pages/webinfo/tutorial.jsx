@@ -49,7 +49,7 @@ const TUTORIAL_STEPS = [
       "From the dashboard you can manage your profile, create personal decks, maintain your card collection, and access other account-related tools.",
     icon: "🏠",
     link: "/dashboard",
-    linkText: "Open Dashboard →",
+    linkText: "Open Dashboard ",
   },
   {
     id: "profile",
@@ -57,10 +57,10 @@ const TUTORIAL_STEPS = [
     title: "Set up your profile.",
     description: "Your profile is your public identity on Tbot.",
     detail:
-      "From your dashboard you can set a display name, choose a profile URL, upload an avatar, and write a bio. Your profile page then becomes the central hub where other players can find you — it lists the personal decks you've chosen to share, so think of it as the storefront for your deckbuilding.",
+      "From your dashboard you can set a display name, choose a profile URL, and write a bio. Your profile page then becomes the central hub where other players can find you - it lists the personal decks you've chosen to share, so think of it as the storefront for your deckbuilding.",
     icon: "👤",
     link: "/dashboard",
-    linkText: "Manage Your Profile →",
+    linkText: "Manage Your Profile ",
   },
   {
     id: "privacy",
@@ -69,10 +69,10 @@ const TUTORIAL_STEPS = [
     description:
       "Your profile's visibility controls who can browse it, but it doesn't limit deck sharing.",
     detail:
-      "A public profile can be visited by anyone, who'll see your bio, avatar, and the decks you display on it. A private profile hides that page from public browsing entirely — but you can still hand anyone a link to one of your decks. That's because a profile link and a deck link are different things: a profile link opens your whole profile, while a deck link opens just that one deck, whether your profile is public or private.",
+      "A public profile can be visited by anyone, who'll see your bio, avatar, and the decks you display on it. A private profile hides that page from public browsing entirely - but you can still hand anyone a link to one of your decks. That's because a profile link and a deck link are different things: a profile link opens your whole profile, while a deck link opens just that one deck, whether your profile is public or private.",
     icon: "🔒",
     link: "/dashboard",
-    linkText: "Manage Your Profile →",
+    linkText: "Manage Your Profile",
   },
   {
     id: "personal-decks",
@@ -84,19 +84,21 @@ const TUTORIAL_STEPS = [
       "Choose a hero, add cards, give the deck a name, and organize your personal deck collection. These decks are yours and are separate from the main community deck database — building or editing one never affects the community decklists.",
     icon: "🃏",
     link: "/dashboard/decks",
-    linkText: "Manage Your Decks →",
+    linkText: "Manage Your Decks",
   },
   {
     id: "suggest",
     eyebrow: "Step 6",
     title: "Suggest someone else's deck.",
     description:
-      "Found a personal deck that deserves more attention? You can suggest it.",
+      "Found a personal deck that deserves more attention? You can suggest it to the community.",
     detail:
-      "Open a community user's profile, select one of their decks, open the deck details, and use the Suggest Deck button. You must be logged in with Discord to submit a suggestion, and suggesting a deck doesn't remove it from the creator's profile.",
+      "Browse Public Decks to discover decks uploaded by other players, or browse community users and visit their profiles. Open a deck's details and use the Suggest Deck button. You must be logged in with Discord to submit a suggestion, and suggesting a deck doesn't remove it from the creator's profile.",
     icon: "⭐",
-    link: "/users",
-    linkText: "Find Community Users →",
+    links: [
+      { to: "/publicdecks", text: "Browse Public Decks" },
+      { to: "/users", text: "Browse Users" },
+    ],
   },
   {
     id: "approval",
@@ -117,7 +119,7 @@ const TUTORIAL_STEPS = [
       "Open Card Manager from your dashboard and record how many copies of each card you own. This is a one-time setup you can update any time your collection changes — once it's entered, Tbot can compare it against every community deck.",
     icon: "📚",
     link: "/dashboard/card-manager",
-    linkText: "Manage Your Collection →",
+    linkText: "Manage Your Collection",
   },
   {
     id: "collection-filter",
@@ -129,7 +131,7 @@ const TUTORIAL_STEPS = [
       "Once your collection is entered, the Decklists page shows a Collection filter with a few options. All shows every deck, ignoring your collection. Buildable shows only decks where you already own every required card. Close shows decks where you're missing just a small number of cards — useful for figuring out what to work toward next. Switching between these options is the fastest way to go from 'browsing decks' to 'finding a deck I can actually play right now.'",
     icon: "🛠️",
     link: "/decklists",
-    linkText: "Try the Collection Filter →",
+    linkText: "Try the Collection Filter",
   },
   {
     id: "explore",
@@ -140,12 +142,30 @@ const TUTORIAL_STEPS = [
     detail:
       "Decklists lets you search and filter community decks by side, hero, class, archetype, and creator. Card Information lets you look up any card's stats, class, and abilities. Hero Information covers each hero's classes, traits, and abilities. Beyond those, Keep or Scrap gives class-by-class keep/scrap recommendations, Legacy Decks preserves the older deck archive, and Deckbuilders lets you browse decks by the people who made them.",
     icon: "🔎",
-    link: "/decklists",
-    linkText: "Start Exploring →",
+    links: [
+      { to: "/decklists", text: "Browse Decklists" },
+      { to: "/cardinfo", text: "Card Information" },
+      { to: "/heroinfo", text: "Hero Information" },
+      { to: "/keeporscrap", text: "Keep or Scrap" },
+      { to: "/legacydecks", text: "Legacy Decks" },
+      { to: "/deckbuilders", text: "Deckbuilders" },
+    ],
+  },
+  {
+    id: "servers",
+    eyebrow: "Step 11",
+    title: "Find PvZ Heroes communities.",
+    description:
+      "Discover Discord servers where you can connect with other players.",
+    detail:
+      "The Servers page helps you discover PvZ Heroes Discord communities. Find places to discuss strategies, share decks, participate in tournaments, and connect with other players.",
+    icon: "🌐",
+    link: "/servers",
+    linkText: "Browse PvZ Heroes Servers",
   },
   {
     id: "community",
-    eyebrow: "Step 11",
+    eyebrow: "Step 12",
     title: "Tbot is built around the community.",
     description: "The website and Discord work together.",
     detail:
@@ -178,7 +198,27 @@ function Tutorial() {
   const progress = Math.round(
     ((currentStep + 1) / TUTORIAL_STEPS.length) * 100,
   );
+  let stepLinks = null;
 
+  if (step.links?.length) {
+    stepLinks = (
+      <div className="tutorial-links">
+        {step.links.map((link) => (
+          <Link key={link.to} to={link.to} className="tutorial-link-button">
+            {link.text}
+          </Link>
+        ))}
+      </div>
+    );
+  } else if (step.link) {
+    stepLinks = (
+      <div className="tutorial-links">
+        <Link to={step.link} className="tutorial-link-button">
+          {step.linkText}
+        </Link>
+      </div>
+    );
+  }
   useEffect(() => {
     window.scrollTo({
       top: 0,
@@ -306,18 +346,12 @@ function Tutorial() {
 
                     <h2>{step.title}</h2>
 
-                    <p className="tutorial-description">
-                      {step.description}
-                    </p>
+                    <p className="tutorial-description">{step.description}</p>
 
                     <div className="tutorial-detail">
                       <p>{step.detail}</p>
 
-                      {step.link && (
-                        <Link className="tutorial-page-link" to={step.link}>
-                          {step.linkText}
-                        </Link>
-                      )}
+                      {stepLinks}
                     </div>
                   </div>
                 </div>
@@ -327,12 +361,10 @@ function Tutorial() {
                   className="tutorial-button tutorial-button-primary tutorial-button-next"
                   onClick={goNext}
                   aria-label={
-                    isLastStep
-                      ? "Finish tutorial"
-                      : "Next tutorial step"
+                    isLastStep ? "Finish tutorial" : "Next tutorial step"
                   }
                 >
-                  {isLastStep ? "Finish →" : "Next →"}
+                  {isLastStep ? "Finish " : "Next "}
                 </button>
               </section>
 
@@ -343,15 +375,11 @@ function Tutorial() {
                     type="button"
                     className={`tutorial-dot ${
                       index === currentStep ? "tutorial-dot-active" : ""
-                    } ${
-                      index < currentStep ? "tutorial-dot-complete" : ""
-                    }`}
+                    } ${index < currentStep ? "tutorial-dot-complete" : ""}`}
                     aria-label={`Go to step ${
                       index + 1
                     }: ${tutorialStep.title}`}
-                    aria-current={
-                      index === currentStep ? "step" : undefined
-                    }
+                    aria-current={index === currentStep ? "step" : undefined}
                     onClick={() => {
                       setCompleted(false);
                       setCurrentStep(index);
@@ -362,10 +390,7 @@ function Tutorial() {
             </>
           ) : (
             <section className="tutorial-complete">
-              <div
-                className="tutorial-complete-icon"
-                aria-hidden="true"
-              >
+              <div className="tutorial-complete-icon" aria-hidden="true">
                 ✓
               </div>
 
@@ -407,8 +432,8 @@ function Tutorial() {
 
           <div className="tutorial-help">
             <p>
-              You can revisit this tutorial whenever you need help
-              understanding how a Tbot feature works.
+              You can revisit this tutorial whenever you need help understanding
+              how a Tbot feature works.
             </p>
           </div>
         </div>

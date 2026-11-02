@@ -662,8 +662,8 @@ function PublicDecks() {
         <div className="deck-browser">
           <img
             className="deck-banner"
-            src="https://cdn.pvzhtbot.com/art/public_deck_banner.webp"
-            alt="Deck Banner"
+            src="https://cdn.pvzhtbot.com/art/airheadz/public_deck_banner.webp"
+            alt="Public Deck Banner"
           />
           <div className="tabs">
             <button
@@ -841,7 +841,7 @@ function PublicDecks() {
         )}
       </main>
 
-      <Footer />
+      <Footer credits="Credit to AirheadZ for designing the deck banner used on this page."/>
     </div>
   );
 }

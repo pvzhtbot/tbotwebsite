@@ -11,6 +11,47 @@
   box-sizing: border-box;
 }
 
+.tutorial-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.tutorial-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  color: #f2f2f2;
+  background: #202428;
+  border: 1px solid #3a4146;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.tutorial-link-button:hover {
+  color: #8fe38b;
+  background: #203b20;
+  border-color: #386b35;
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.tutorial-link-button:active {
+  transform: translateY(1px);
+}
+
 .tutorial-shell {
   width: 100%;
   max-width: 1100px;
@@ -301,7 +342,11 @@
     background-color 0.15s ease,
     transform 0.15s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-exit-link, .tutorial-page-link, .tutorial-button, .tutorial-dot, .tutorial-link-button {
+    transition: none;
+  }
+}
 .tutorial-dot:hover {
   background: #687477;
   transform: scale(1.15);
@@ -386,6 +431,13 @@
 }
 
 @media (max-width: 700px) {
+    .tutorial-links {
+    flex-direction: column;
+  }
+
+  .tutorial-link-button {
+    width: 100%;
+  }
   .tutorial-main {
     padding: 30px 15px 50px;
   }

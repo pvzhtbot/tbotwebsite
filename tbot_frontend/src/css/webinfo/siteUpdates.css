@@ -181,7 +181,11 @@
     border-color 0.2s ease,
     transform 0.2s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .site-updates-filter, .site-update-card{
+    transition: none;
+  }
+}
 .site-update-card:hover {
   border-color: #39403f;
   transform: translateY(-2px);

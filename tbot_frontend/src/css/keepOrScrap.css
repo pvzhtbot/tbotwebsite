@@ -491,7 +491,11 @@
     background-color 0.2s ease,
     transform 0.2s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+   .kos-view-details {
+    transition: none;
+  }
+}
 .kos-view-details:hover {
   background: #a5efa1;
   transform: translateY(-1px);

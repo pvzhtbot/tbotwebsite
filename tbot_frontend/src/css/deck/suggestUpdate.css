@@ -70,7 +70,11 @@
     transform 0.12s ease,
     box-shadow 0.18s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+ .suggestion-type-option {
+    transition: none;
+  }
+}
 .suggestion-type-option:hover {
   border-color: rgb(143 227 139 / 70%);
   background: #1b2420;

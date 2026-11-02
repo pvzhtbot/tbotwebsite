@@ -58,7 +58,7 @@ function HomePage() {
         </p>
 
         <section className="tutorial-link">
-          <Link to="/tutorial">New to Tbot? Take the Tutorial →</Link>
+          <Link to="/tutorial">New to Tbot? Take the Tutorial </Link>
         </section>
       </section>
 
@@ -73,8 +73,8 @@ function HomePage() {
                 decks by hero, class, archetype, category, name, and more.
               </p>
               <div className="grave-links">
-                <Link to="/decklists">Browse Decklists →</Link>
-                <Link to="/legacydecks">Browse Legacy Decks →</Link>
+                <Link to="/decklists">Browse Decklists </Link>
+                <Link to="/legacydecks">Browse Legacy Decks </Link>
               </div>
             </div>
           </div>
@@ -86,8 +86,8 @@ function HomePage() {
                 uploaded to the website.
               </p>
               <div className="grave-links">
-                <Link to="/users">Browse Users →</Link>
-                <Link to="/publicdecks">Browse Public Decks →</Link>
+                <Link to="/users">Browse Users </Link>
+                <Link to="/publicdecks">Browse Public Decks </Link>
               </div>
             </div>
           </div>
@@ -100,8 +100,8 @@ function HomePage() {
                 up heroes, their classes, abilities, traits, and stats.
               </p>
               <div className="grave-links">
-                <Link to="/cardinfo">Search Cards →</Link>
-                <Link to="/heroinfo">View Heroes →</Link>
+                <Link to="/cardinfo">Search Cards </Link>
+                <Link to="/heroinfo">View Heroes </Link>
               </div>
             </div>
           </div>
@@ -114,7 +114,7 @@ function HomePage() {
                 craft, or scrap.
               </p>
               <div className="grave-links">
-                <Link to="/keeporscrap">View Keep or Scrap →</Link>
+                <Link to="/keeporscrap">View Keep or Scrap </Link>
               </div>
             </div>
           </div>
@@ -128,7 +128,7 @@ function HomePage() {
               </p>
               <div className="grave-links">
                 <Link to="/dashboard/card-manager">
-                  Manage Your Collection →
+                  Manage Your Collection 
                 </Link>
               </div>
             </div>
@@ -142,7 +142,7 @@ function HomePage() {
                 created for the community.
               </p>
               <div className="grave-links">
-                <Link to="/deckbuilders">Meet the Deckbuilders →</Link>
+                <Link to="/deckbuilders">Meet the Deckbuilders </Link>
               </div>
             </div>
           </div>
@@ -155,7 +155,7 @@ function HomePage() {
                 and other changes to the Tbot website.
               </p>
               <div className="grave-links">
-                <Link to="/updates">See Site Updates →</Link>
+                <Link to="/updates">See Site Updates </Link>
               </div>
             </div>
           </div>
@@ -167,7 +167,7 @@ function HomePage() {
                 players, find tournaments, and join servers to discuss the game.
               </p>
               <div className="grave-links">
-                <Link to="/servers">Browse Servers →</Link>
+                <Link to="/servers">Browse Servers </Link>
               </div>
             </div>
           </div>
@@ -193,11 +193,11 @@ function HomePage() {
               <div className="grave-links">
                 {profileSlug ? (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    Manage Your Profile →
+                    Manage Your Profile 
                   </Link>
                 ) : (
                   <Link to="/dashboard">
-                    Log in with Discord to Create Your Profile →
+                    Log in with Discord to Create Your Profile 
                   </Link>
                 )}
               </div>
@@ -216,10 +216,10 @@ function HomePage() {
               <div className="grave-links">
                 {profileSlug ? (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    Manage Profile Visibility →
+                    Manage Profile Visibility 
                   </Link>
                 ) : (
-                  <Link to="/dashboard">Create Your Profile →</Link>
+                  <Link to="/dashboard">Create Your Profile </Link>
                 )}
               </div>
             </div>
@@ -234,8 +234,8 @@ function HomePage() {
               </p>
 
               <div className="grave-links">
-                <Link to="/publicdecks">Public Decks →</Link>
-                <Link to="/decklists">Community Decklists →</Link>
+                <Link to="/publicdecks">Public Decks </Link>
+                <Link to="/decklists">Community Decklists </Link>
               </div>
             </div>
           </div>
@@ -250,11 +250,11 @@ function HomePage() {
               </p>
 
               <div className="grave-links">
-                <Link to="/dashboard/decks">Manage Your Decks →</Link>
+                <Link to="/dashboard/decks">Manage Your Decks </Link>
 
                 {profileSlug && (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    View Your Profile →
+                    View Your Profile 
                   </Link>
                 )}
               </div>

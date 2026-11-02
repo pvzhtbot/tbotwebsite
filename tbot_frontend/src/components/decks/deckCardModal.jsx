@@ -687,6 +687,7 @@ function DeckCardModal(props) {
     versionSource,
     requestedVersionId,
     onVersionUrlChange,
+    versionDeckId: versionDeckIdProp,
   } = props;
 
   const [viewedVersion, setViewedVersion] = useState(null);
@@ -707,9 +708,7 @@ useEffect(() => {
   if (!availableVersions.length) return;
 
   if (!requestedVersionId) {
-    if (viewedVersion) {
-      setViewedVersion(null);
-    }
+    setViewedVersion((current) => (current ? null : current));
     return;
   }
 
@@ -718,18 +717,28 @@ useEffect(() => {
       String(version.version_number) === String(requestedVersionId),
   );
 
-  if (
-    matchingVersion &&
-    String(viewedVersion?.id) !== String(matchingVersion.id)
-  ) {
-    setViewedVersion(matchingVersion);
+  if (matchingVersion) {
+    setViewedVersion((current) =>
+      String(current?.id) === String(matchingVersion.id)
+        ? current
+        : matchingVersion,
+    );
   }
 }, [requestedVersionId, availableVersions]);
   const isEditingDisplayedDeck = editing || editingHistoricalVersion;
-  const versionDeckId =
-    versionSource === "user_deck"
-      ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
-      : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id);
+ const versionDeckId =
+  versionDeckIdProp ??
+  (versionSource === "user_deck"
+    ? deck.source_deck_id ??
+      deck.sourceDeckId ??
+      deck.id ??
+      deck.deckid
+    : deck.source_deck_id ??
+      deck.sourceDeckId ??
+      deck.deckid ??
+      deck.deckID ??
+      deck.deckId ??
+      deck.id);
   const viewingOldVersion = Boolean(viewedVersion);
 
   const displayDeck = useMemo(() => {

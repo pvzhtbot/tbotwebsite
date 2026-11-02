@@ -29,59 +29,62 @@ function DeckVersionSelect({
   const dropdownRef = useRef(null);
   const searchRef = useRef(null);
 
-  useEffect(() => {
-    if (mode !== "history") return undefined;
+ useEffect(() => {
+  if (mode !== "history") return undefined;
 
-    if (!source || !deckId) {
-      setVersions([]);
-      onVersionsLoaded?.([]);
-      return undefined;
-    }
+  if (!source || !deckId) {
+    setVersions([]);
+    onVersionsLoaded?.([]);
+    return undefined;
+  }
 
-    const controller = new AbortController();
+  const controller = new AbortController();
 
-    const loadVersions = async () => {
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/tbotapp/deck-versions/${source}/${encodeURIComponent(
-            deckId,
-          )}/`,
-          {
-            method: "GET",
-            credentials: "include",
-            signal: controller.signal,
-            headers: {
-              Accept: "application/json",
-            },
+  const loadVersions = async () => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/tbotapp/deck-versions/${source}/${encodeURIComponent(
+          deckId,
+        )}/`,
+        {
+          method: "GET",
+          credentials: "include",
+          signal: controller.signal,
+          headers: {
+            Accept: "application/json",
           },
+        },
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          `Version request failed with status ${response.status}`,
         );
-
-        if (!response.ok) {
-          throw new Error(
-            `Version request failed with status ${response.status}`,
-          );
-        }
-
-        const data = await response.json();
-        const loadedVersions = Array.isArray(data?.versions)
-          ? data.versions
-          : [];
-
-        setVersions(loadedVersions);
-        onVersionsLoaded?.(loadedVersions);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          console.error("Unable to load deck versions:", err);
-          setVersions([]);
-          onVersionsLoaded?.([]);
-        }
       }
-    };
 
-    void loadVersions();
+      const data = await response.json();
 
-    return () => controller.abort();
-  }, [mode, source, deckId, onVersionsLoaded]);
+      const loadedVersions = Array.isArray(data?.versions)
+        ? data.versions
+        : [];
+
+      if (controller.signal.aborted) return;
+
+      setVersions(loadedVersions);
+      onVersionsLoaded?.(loadedVersions);
+    } catch (err) {
+      if (err.name !== "AbortError" && !controller.signal.aborted) {
+        console.error("Unable to load deck versions:", err);
+        setVersions([]);
+        onVersionsLoaded?.([]);
+      }
+    }
+  };
+
+  void loadVersions();
+
+  return () => controller.abort();
+}, [mode, source, deckId, onVersionsLoaded]);
 
   useEffect(() => {
     if (!isOpen) return undefined;

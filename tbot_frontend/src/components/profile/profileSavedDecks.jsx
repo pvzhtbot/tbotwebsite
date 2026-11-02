@@ -14,7 +14,6 @@ import {
 } from "../../utils/deckFilters";
 
 import "../../css/userDecklists.css";
-
 function normalizeSavedSourceType(value) {
   const normalized = String(value ?? "")
     .trim()
@@ -28,7 +27,7 @@ function normalizeSavedSourceType(value) {
     return "legacy";
   }
 
-  return "decklist";
+  return "deck";
 }
 
 function ProfileSavedDecks({
@@ -52,7 +51,13 @@ function ProfileSavedDecks({
   });
 
   const handleRandomDeck = (deck) => {
-    const sourceDeckId = deck.source_deck_id ?? deck.sourceDeckId ?? "";
+    const sourceDeckId =
+      deck.source_deck_id ??
+      deck.sourceDeckId ??
+      (sourceType === "user_deck"
+        ? deck.id
+        : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id)) ??
+      "";
     const sourceType = normalizeSavedSourceType(
       deck.source_type ?? deck.sourceType,
     );
@@ -313,7 +318,13 @@ function ProfileSavedDecks({
       ) : (
         <div className="deck-grid">
           {filteredDecks.map((deck) => {
-            const sourceDeckId = deck.source_deck_id ?? deck.sourceDeckId ?? "";
+            const sourceDeckId =
+              deck.source_deck_id ??
+              deck.sourceDeckId ??
+              (sourceType === "user_deck"
+                ? deck.id
+                : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id)) ??
+              "";
 
             const sourceType = normalizeSavedSourceType(
               deck.source_type ?? deck.sourceType,

@@ -72,33 +72,53 @@ function DeckCard({
 
   const [heroColor1, heroColor2] = getHeroColors(deck.hero);
 
-  const sourceDeckId = isUserDeck
-    ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId)
-    : (deck.source_deck_id ??
+  const defaultSourceType = legacy
+  ? "legacy"
+  : isUserDeck
+    ? "user_deck"
+    : "deck";
+
+const sourceType = String(
+  deck.source_type ?? deck.sourceType ?? defaultSourceType,
+)
+  .trim()
+  .toLowerCase();
+
+const resolvedVersionSource =
+  versionSource ??
+  (sourceType === "decklist" ? "deck" : sourceType);
+
+const sourceDeckId =
+  sourceType === "user_deck"
+    ? deck.source_deck_id ??
+      deck.sourceDeckId ??
+      deck.id ??
+      deck.deckid ??
+      ""
+    : deck.source_deck_id ??
       deck.sourceDeckId ??
       deck.deckid ??
       deck.deckID ??
       deck.deckId ??
-      "");
+      deck.id ??
+      "";
 
-  const deckId = sourceDeckId;
+const deckId = sourceDeckId;
 
-  let defaultSourceType = "decklist";
-
-  if (legacy) {
-    defaultSourceType = "legacy";
-  } else if (isUserDeck) {
-    defaultSourceType = "user_deck";
-  }
-
-  const sourceType = String(
-    deck.source_type ?? deck.sourceType ?? defaultSourceType,
-  )
-    .trim()
-    .toLowerCase();
-
-  const resolvedVersionSource =
-    versionSource ?? (sourceType === "decklist" ? "deck" : sourceType);
+const versionDeckId =
+  resolvedVersionSource === "user_deck"
+    ? deck.source_deck_id ??
+      deck.sourceDeckId ??
+      deck.id ??
+      deck.deckid ??
+      ""
+    : deck.source_deck_id ??
+      deck.sourceDeckId ??
+      deck.deckid ??
+      deck.deckID ??
+      deck.deckId ??
+      deck.id ??
+      "";
 
   const deckKey = String(deckId || deck.name || "").trim();
 
@@ -727,6 +747,7 @@ function DeckCard({
         handleHistoricalEditImageFileChange={
           handleHistoricalEditImageFileChange
         }
+        versionDeckId={versionDeckId}
         resetHistoricalEditImageState={resetHistoricalEditImageState}
       />
     </>

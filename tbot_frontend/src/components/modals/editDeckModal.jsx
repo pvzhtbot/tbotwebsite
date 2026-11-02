@@ -823,29 +823,6 @@ const EditDeckModal = forwardRef(function EditDeckModal(
             </div>
           </div>
         </section>
-        <section className="modal-section">
-          <h3>Deck Dates</h3>
-
-          <div className="modal-metadata">
-            <DatePicker
-              label="Suggested Date"
-              value={form.suggested_date}
-              onChange={(value) => handleChange("suggested_date", value)}
-              pickerId="edit-suggested"
-              openPicker={openDatePicker}
-              setOpenPicker={setOpenDatePicker}
-            />
-
-            <DatePicker
-              label="Updated Date"
-              value={form.updated_date}
-              onChange={(value) => handleChange("updated_date", value)}
-              pickerId="edit-updated"
-              openPicker={openDatePicker}
-              setOpenPicker={setOpenDatePicker}
-            />
-          </div>
-        </section>
         <section className="modal-section description-section">
           <h3>Description</h3>
 

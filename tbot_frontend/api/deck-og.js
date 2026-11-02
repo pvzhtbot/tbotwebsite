@@ -579,7 +579,46 @@ async function fetchJson(url) {
     return null;
   }
 }
+async function resolveDeckVersionMetadata(deck, sourceType, versionNumber) {
+  if (!deck || !versionNumber) {
+    return deckToOg(deck);
+  }
 
+  const deckId = String(
+    sourceType === "user_deck"
+      ? (deck.id ?? deck.deckid ?? deck.deckID ?? deck.deckId ?? "")
+      : (deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id ?? ""),
+  ).trim();
+
+  if (!deckId) {
+    return deckToOg(deck);
+  }
+
+  const versionUrl =
+    `${API}/tbotapp/deck-versions/` +
+    `${encodeURIComponent(sourceType)}/` +
+    `${encodeURIComponent(deckId)}/`;
+
+  const versionsData = await fetchJson(versionUrl);
+
+  const versions = Array.isArray(versionsData)
+    ? versionsData
+    : versionsData?.results || versionsData?.versions || [];
+
+  const version = versions.find(
+    (item) =>
+      String(item.version_number) === String(versionNumber),
+  );
+
+  if (!version) {
+    return deckToOg(deck);
+  }
+
+  return deckToOg({
+    ...deck,
+    ...(version.data || {}),
+  });
+}
 async function fetchProfile(slug) {
   if (!slug) {
     return null;
@@ -608,7 +647,13 @@ async function resolveProfileMetadata(pathname, query) {
     const data = await fetchProfileDecks(slug);
     const deck = findDeckInList(data, deckKey);
 
-    if (deck) return deckToOg(deck);
+    if (deck) {
+  return resolveDeckVersionMetadata(
+    deck,
+    "user_deck",
+    query.version,
+  );
+}
   }
 
   const profile = await fetchProfile(slug);
@@ -659,22 +704,40 @@ async function resolvePublicDeckMetadata(query) {
 
   for (const candidate of candidates) {
     const deck = findDeckInList(candidate, deckKey);
-    if (deck) return deckToOg(deck);
+
+    if (deck) {
+      return resolveDeckVersionMetadata(
+        deck,
+        "user_deck",
+        query.version,
+      );
+    }
   }
 
   console.error("Public deck not found for OG metadata:", deckKey);
   return getStaticMetadata("/publicdecks");
 }
-
 async function resolveDeckListMetadata(pathname, query) {
   const deckKey = query.deck;
 
   if (!deckKey) return getStaticMetadata(pathname);
 
-  const endpoint = pathname === "/decklists" ? "decklists" : "legacy-decklists";
+  const endpoint =
+    pathname === "/decklists" ? "decklists" : "legacy-decklists";
 
   const data = await fetchJson(`${API}/tbotapp/${endpoint}/`);
-  return deckToOg(findDeckInList(data, deckKey));
+  const deck = findDeckInList(data, deckKey);
+
+  if (!deck) return null;
+
+  const sourceType =
+    pathname === "/decklists" ? "deck" : "legacy";
+
+  return resolveDeckVersionMetadata(
+    deck,
+    sourceType,
+    query.version,
+  );
 }
 
 async function resolveDeckbuilderMetadata(pathname, query) {

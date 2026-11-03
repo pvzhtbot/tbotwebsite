@@ -54,7 +54,7 @@ function toPickerDate(value) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
 
-  return `${year}-${month}-${day}`;
+  return `${month}/${day}/${year}`;
 }
 function getDeckSaveValidationError({
   onSave,
@@ -111,31 +111,20 @@ function getValidCards(cardsSelected, cardOptions) {
 }
 
 function getUpdatedDeckDate({
-  form,
-  originalForm,
   changed,
   isHistoricalVersion,
   deck,
+  originalForm,
 }) {
-  const updatedDateChanged = form.updated_date !== originalForm?.updated_date;
-
-  if (updatedDateChanged) {
-    return form.updated_date;
+  if (isHistoricalVersion) {
+    return originalForm?.updated_date || toPickerDate(deck?.updated_date);
   }
 
-  if (changed && !isHistoricalVersion) {
+  if (changed) {
     return getTodayDate();
   }
 
-  if (isHistoricalVersion) {
-    return deck?.updated_date ? toPickerDate(deck.updated_date) : "";
-  }
-
-  if (deck?.updated_date) {
-    return deck.updated_date;
-  }
-
-  return form.updated_date;
+  return originalForm?.updated_date || toPickerDate(deck?.updated_date);
 }
 const EditDeckModal = forwardRef(function EditDeckModal(
   {
@@ -683,11 +672,10 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       const changed = hasActualChanges(payload);
 
       payload.updated_date = getUpdatedDeckDate({
-        form,
-        originalForm: originalFormRef.current,
         changed,
         isHistoricalVersion,
         deck,
+        originalForm: originalFormRef.current,
       });
 
       const result = await onSave(deck, payload);

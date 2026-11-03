@@ -675,8 +675,9 @@ const EditDeckModal = forwardRef(function EditDeckModal(
         ...(isHistoricalVersion && {
           version_number: Number(selectedVersionNumber),
         }),
-        suggested_date: formatSuggestedDate(form.suggested_date),
-        updated_date: form.updated_date,
+        suggested_date: String(
+          originalFormRef.current?.suggested_date ?? deck?.suggested_date ?? "",
+        ).trim(),
       };
 
       const changed = hasActualChanges(payload);

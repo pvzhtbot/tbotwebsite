@@ -147,7 +147,7 @@ function SuggestionCard({
               className="admin-bugreport-view-button"
               onClick={() => onViewDetails(suggestion)}
             >
-              View Details →
+              View Details
             </button>
           </div>
         </div>

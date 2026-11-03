@@ -356,8 +356,8 @@ function SiteUpdates() {
                                 "deck_update",
                                 "deleted_deck",
                               ].includes(update.category)
-                                ? "View related deck →"
-                                : "View related page →"}
+                                ? "View related deck"
+                                : "View related page"}
                             </a>
                           )}
                         </div>

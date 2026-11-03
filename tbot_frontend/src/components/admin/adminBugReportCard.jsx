@@ -196,7 +196,7 @@ function AdminBugReportCard({
                 onViewDetails(report)
               }
             >
-              View Details →
+              View Details
             </button>
           </div>
         </div>

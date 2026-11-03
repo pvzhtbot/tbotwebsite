@@ -497,7 +497,7 @@ function AdminUpdates() {
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            View related page →
+                            View related page
                           </a>
                         )}
 

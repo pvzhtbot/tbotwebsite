@@ -94,36 +94,36 @@ function Admin() {
           <div className="admin-dashboard-grid">
             <Link to="/admin/decklists" className="admin-dashboard-card">
               <span className="admin-card-label">Decklists</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
 
             <Link to="/admin/legacy-decks" className="admin-dashboard-card">
               <span className="admin-card-label">Legacy Decks</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
 
             <Link to="/admin/user-decks" className="admin-dashboard-card">
               <span className="admin-card-label">User Decks</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
 
             <Link to="/admin/keeporscrap" className="admin-dashboard-card">
               <span className="admin-card-label">Keep or Scrap</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
 
             <Link to="/admin/bugs" className="admin-dashboard-card">
               <span className="admin-card-label">Bug Reports</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
 
             <Link to="/admin/suggestions" className="admin-dashboard-card">
               <span className="admin-card-label">Suggestions</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
             <Link to="/admin/updates" className="admin-dashboard-card">
               <span className="admin-card-label">Site Updates</span>
-              <span className="admin-card-action">Manage →</span>
+              <span className="admin-card-action">Manage</span>
             </Link>
           </div>
         </main>

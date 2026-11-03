@@ -128,7 +128,7 @@ function UserDashboard() {
                 My Decklists
               </span>
               <span className="user-dashboard-card-action">
-                Manage →
+                Manage
               </span>
             </Link>
 
@@ -140,7 +140,7 @@ function UserDashboard() {
                 My Card Collection
               </span>
               <span className="user-dashboard-card-action">
-                Manage →
+                Manage
               </span>
             </Link>
           </div>

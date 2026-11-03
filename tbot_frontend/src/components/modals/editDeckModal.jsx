@@ -110,21 +110,12 @@ function getValidCards(cardsSelected, cardOptions) {
   );
 }
 
-function getUpdatedDeckDate({
-  changed,
-  isHistoricalVersion,
-  deck,
-  originalForm,
-}) {
+function getUpdatedDeckDate({ isHistoricalVersion, deck, originalForm }) {
   if (isHistoricalVersion) {
     return originalForm?.updated_date || toPickerDate(deck?.updated_date);
   }
 
-  if (changed) {
-    return getTodayDate();
-  }
-
-  return originalForm?.updated_date || toPickerDate(deck?.updated_date);
+  return getTodayDate();
 }
 const EditDeckModal = forwardRef(function EditDeckModal(
   {
@@ -670,6 +661,10 @@ const EditDeckModal = forwardRef(function EditDeckModal(
       };
 
       const changed = hasActualChanges(payload);
+
+      if (!changed) {
+        return null;
+      }
 
       payload.updated_date = getUpdatedDeckDate({
         changed,

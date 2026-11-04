@@ -309,7 +309,20 @@ function TermsOfService() {
                   You may use the website and bot for their intended purposes.
                   You may not intentionally copy, redistribute, republish, or
                   reproduce substantial portions of Tbot's original website,
-                  code, database, make mods of my site, add new features, or original content without permission.
+                  code, database, or content without permission. You may not
+                  create, distribute, use, or facilitate unauthorized
+                  third-party browser extensions, userscripts, scripts, plugins,
+                  unofficial clients, modifications, or independently developed
+                  tools that interact with, access, modify, automate, or extend
+                  Tbot or its API without prior written permission from Tbot's
+                  owner. This includes tools that introduce additional features,
+                  alter existing functionality, automate actions, or access Tbot
+                  data or services outside of the officially provided
+                  interfaces. You may not reverse engineer, circumvent
+                  restrictions, exploit API endpoints, or otherwise access or
+                  interact with Tbot's systems through unauthorized methods. Any
+                  modifications, integrations, or tools intended to work with
+                  Tbot must receive prior written authorization.
                 </p>
               </div>
             </section>

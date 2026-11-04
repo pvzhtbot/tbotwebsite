@@ -309,7 +309,7 @@ function TermsOfService() {
                   You may use the website and bot for their intended purposes.
                   You may not intentionally copy, redistribute, republish, or
                   reproduce substantial portions of Tbot's original website,
-                  code, database, or original content without permission.
+                  code, database, make mods of my site or original content without permission.
                 </p>
               </div>
             </section>

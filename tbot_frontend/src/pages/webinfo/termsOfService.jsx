@@ -314,15 +314,15 @@ function TermsOfService() {
                   third-party browser extensions, userscripts, scripts, plugins,
                   unofficial clients, modifications, or independently developed
                   tools that interact with, access, modify, automate, or extend
-                  Tbot or its API without prior written permission from Tbot's
-                  owner. This includes tools that introduce additional features,
-                  alter existing functionality, automate actions, or access Tbot
-                  data or services outside of the officially provided
-                  interfaces. You may not reverse engineer, circumvent
-                  restrictions, exploit API endpoints, or otherwise access or
-                  interact with Tbot's systems through unauthorized methods. Any
-                  modifications, integrations, or tools intended to work with
-                  Tbot must receive prior written authorization.
+                  Tbot or its API without prior written permission from Tbone.
+                  This includes tools that introduce additional features, alter
+                  existing functionality, automate actions, or access Tbot data
+                  or services outside of the officially provided interfaces. You
+                  may not reverse engineer, circumvent restrictions, exploit API
+                  endpoints, or otherwise access or interact with Tbot's systems
+                  through unauthorized methods. Any modifications, integrations,
+                  or tools intended to work with Tbot must receive prior written
+                  authorization.
                 </p>
               </div>
             </section>

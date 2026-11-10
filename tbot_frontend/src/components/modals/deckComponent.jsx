@@ -345,46 +345,53 @@ useEffect(() => {
     setSearchParams(next);
   };
 
-  const closeModal = () => {
-    if (editSavingLocal || editSaving) {
-      return;
-    }
+const closeModal = () => {
+  if (editSavingLocal || editSaving) {
+    return;
+  }
 
-    if (addMode) {
-      setOpen(false);
-
-      if (typeof onComplete === "function") {
-        onComplete(null);
-      }
-
-      return;
-    }
-
+  if (addMode) {
     setOpen(false);
-    setEditing(false);
-    setEditImageFile(null);
-    setEditImagePreview("");
-    setEditImgError(false);
-    setRandomOpen(false);
 
-    if (isAdmin || autoOpen) {
-      return;
+    if (typeof onComplete === "function") {
+      onComplete(null);
     }
 
-    const currentDeck = searchParams.get("deck");
+    return;
+  }
 
-    if (currentDeck && isDeckUrlMatch(currentDeck)) {
-      const next = new URLSearchParams(searchParams);
+  setOpen(false);
+  setEditing(false);
+  setEditImageFile(null);
+  setEditImagePreview("");
+  setEditImgError(false);
+  setRandomOpen(false);
 
+  const currentDeck = searchParams.get("deck");
+  const currentVersion = searchParams.get("version");
+
+  const shouldRemoveDeck =
+    !isAdmin &&
+    !autoOpen &&
+    currentDeck &&
+    isDeckUrlMatch(currentDeck);
+
+  if (shouldRemoveDeck || currentVersion) {
+    const next = new URLSearchParams(searchParams);
+
+    if (shouldRemoveDeck) {
       next.delete("deck");
-      next.delete("version");
+
       if (savedDeckTab) {
         next.delete("tab");
       }
-
-      setSearchParams(next);
     }
-  };
+
+    next.delete("version");
+
+    setSearchParams(next);
+  }
+};
   const handleVersionUrlChange = (versionNumber) => {
     const next = new URLSearchParams(searchParams);
 

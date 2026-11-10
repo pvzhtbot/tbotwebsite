@@ -53,8 +53,7 @@ function Footer({ credits }) {
           © {year} Tbot. All rights reserved. Web page designed and coded by{" "}
           <span className="footer-highlight">Tbone</span>.
           <br />
-          Credit to <span className="footer-highlight">Flowerr</span> on Discord
-          for footer background.
+          Credit to <span className="footer-highlight">Flowerr</span> on Discord for footer, homepage, and card explanations backgrounds.
           <br />
           Credit to <span className="footer-highlight">LumpyMilkTea</span> for
           veterans day navbar icon. <br/>

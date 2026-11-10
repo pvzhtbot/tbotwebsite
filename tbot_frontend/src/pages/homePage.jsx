@@ -363,7 +363,7 @@ function HomePage() {
         </div>
       </section>
 
-      <Footer credits="Special thanks to flowerr for designing the background used on the homepage and the card explanations, along with the many PvZ Heroes community members who took the time to provide helpful feedback and critiques before I published this site." />
+      <Footer credits="Special thanks to the many PvZ Heroes community members who took the time to provide helpful feedback and critiques before I published this site." />
     </div>
   );
 }

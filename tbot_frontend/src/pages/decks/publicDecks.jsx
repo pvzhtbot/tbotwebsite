@@ -843,7 +843,7 @@ function PublicDecks() {
         )}
       </main>
 
-      <Footer credits="Credit to AirheadZ for designing the deck banner used on this page." />
+      <Footer/>
     </div>
   );
 }

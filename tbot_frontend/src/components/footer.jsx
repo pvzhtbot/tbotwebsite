@@ -57,7 +57,8 @@ function Footer({ credits }) {
           for footer background.
           <br />
           Credit to <span className="footer-highlight">LumpyMilkTea</span> for
-          veterans day navbar icon.
+          veterans day navbar icon. <br/>
+          Credit to <span className="footer-highlight">AirheadZ</span> for banners on the following pages: Decklists, Legacy Decks, Public Decks and Card Info
         </p>
 
         {customStatus && (

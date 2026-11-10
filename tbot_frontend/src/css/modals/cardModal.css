@@ -104,7 +104,11 @@
     border-color 0.2s ease,
     transform 0.1s ease;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .share-card-btn, .card-modal-linked-button {
+    transition: none;
+  }
+}
 .card-modal-linked-button:hover {
   background: #8fe38b;
   color: #101416;

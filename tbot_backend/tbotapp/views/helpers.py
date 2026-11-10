@@ -36,7 +36,7 @@ IMAGE_CONTENT_TYPES = {
     ".webp": "image/webp",
     ".gif": "image/gif",
 }
-
+IMAGE_ERROR = "Image is empty."
 
 def include_error_detail():
     return settings.DEBUG or str(
@@ -499,7 +499,7 @@ def save_deck_image(
             "[R2] Image is empty before upload: deck=%s",
             deckid,
         )
-        raise ValueError("Image is empty.")
+        raise ValueError(IMAGE_ERROR)
 
     if uploaded_file.size > MAX_DECK_IMAGE_SIZE:
         logger.error(
@@ -587,7 +587,7 @@ def save_deck_image(
             deckid,
             key,
         )
-        raise ValueError("Image is empty.")
+        raise ValueError(IMAGE_ERROR)
 
     logger.info(
         "[R2] Uploading object: deck=%s bucket=%s key=%s size=%s content_type=%s",
@@ -663,7 +663,7 @@ def save_deck_version_image(
         raise ValueError("No image file was provided.")
 
     if not getattr(uploaded_file, "size", 0):
-        raise ValueError("Image is empty.")
+        raise ValueError(IMAGE_ERROR)
 
     if uploaded_file.size > MAX_DECK_IMAGE_SIZE:
         raise ValueError("Image exceeds the maximum allowed file size.")

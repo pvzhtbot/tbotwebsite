@@ -81,7 +81,11 @@
   animation: suggestionSelectIn 0.15s ease-out;
   transform-origin: top center;
 }
-
+@media (prefers-reduced-motion: reduce) {
+  .bug-report-select-menu {
+    animation: none;
+  }
+}
 .bug-report-select-option {
   width: 100%;
   display: flex;

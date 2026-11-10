@@ -171,6 +171,7 @@ const MissingDeckResults = ({
   missingDecks,
   filteredMissingDecks,
   cards,
+  allCards,
   collectionLoaded,
   discordUser,
 }) => {
@@ -203,6 +204,7 @@ const MissingDeckResults = ({
             key={`${deck.missingDeckKey}-${normalizeSide(deck.side)}-${getDeckKey(deck)}`}
             decklist={deck}
             decklists
+            allCards={allCards}
             userCollection={cards}
             collectionLoaded={collectionLoaded}
             discordUser={discordUser}
@@ -236,6 +238,7 @@ const MissingDeckBrowser = ({
   missingDecks,
   filteredMissingDecks,
   cards,
+  allCards,
 }) => {
   if (missingDecksLoading) {
     return <div className="card-manager-loading">Loading decks...</div>;
@@ -371,6 +374,7 @@ const MissingDeckBrowser = ({
         missingDecks={missingDecks}
         filteredMissingDecks={filteredMissingDecks}
         cards={cards}
+        allCards={allCards}
         collectionLoaded={collectionLoaded}
         discordUser={discordUser}
       />
@@ -1222,6 +1226,7 @@ const UserCardManager = () => {
                 missingDecks={missingDecks}
                 filteredMissingDecks={filteredMissingDecks}
                 cards={cards}
+                allCards={allCards}
               />
             </div>
           )}

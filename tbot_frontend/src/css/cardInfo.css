@@ -168,7 +168,35 @@
   display: inline-block;
   vertical-align: middle;
 }
+.hero-colored-card {
+  position: relative;
+}
 
+.hero-card-open-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.hero-colored-card > .card-item-media,
+.hero-colored-card > .card-item-info {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.hero-colored-card .card-superpower-button {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+}
 .card-filters-actions {
   display: flex;
   justify-content: flex-end;

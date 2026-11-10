@@ -419,7 +419,7 @@ const UserCardManager = () => {
     setError("");
 
     try {
-      const data = await requestJson(`${API_BASE_URL}/tbotapp/user-cards/`);
+      const data = await requestJson(`${API_BASE_URL}/tbotapp/collection/`);
 
       if (!data.authenticated) {
         setDiscordUser(null);
@@ -449,7 +449,7 @@ const UserCardManager = () => {
 
     const loadCardInfo = async () => {
       try {
-        const data = await requestJson(`${API_BASE_URL}/tbotapp/cardinfo/`);
+        const data = await requestJson(`${API_BASE_URL}/tbotapp/cards/`);
 
         if (!cancelled) {
           setAllCards(Array.isArray(data) ? data : []);
@@ -481,9 +481,9 @@ const UserCardManager = () => {
 
       try {
         const [mainData, legacyData, publicData] = await Promise.all([
-          requestJson(`${API_BASE_URL}/tbotapp/decklists/`),
-          requestJson(`${API_BASE_URL}/tbotapp/legacy-decklists/`),
-          requestJson(`${API_BASE_URL}/tbotapp/public-decks/`),
+          requestJson(`${API_BASE_URL}/tbotapp/decks/`),
+          requestJson(`${API_BASE_URL}/tbotapp/legacy-decks/`),
+          requestJson(`${API_BASE_URL}/tbotapp/community-decks/`),
         ]);
 
         const allDecks = [

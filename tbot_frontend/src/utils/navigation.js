@@ -42,11 +42,8 @@ const NAVIGATION = [
     links: [
       { label: "Card Info", path: "/cardinfo" },
       { label: "Hero Info", path: "/heroinfo" },
+      { label: "Keep or Scrap", path: "/keeporscrap" },
     ],
-  },
-  {
-    label: "Guides",
-    links: [{ label: "Keep or Scrap", path: "/keeporscrap" }],
   },
 ];
 

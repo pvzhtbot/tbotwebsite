@@ -35,8 +35,26 @@ import {
   sumCardRatios,
   validationErrorStyle,
 } from "../../utils/addDeckModalUtils";
-let cardsPlaceholder;
 
+const getSaveButtonText = (saving, historicalVersion) => {
+  if (saving) {
+    return historicalVersion ? "Creating..." : "Adding...";
+  }
+
+  return historicalVersion ? "Create Historical Version" : "Add Deck";
+};
+
+const getCardsPlaceholder = (side, hero) => {
+  if (!side) {
+    return "Select side first...";
+  }
+
+  if (!hero) {
+    return "Select hero first...";
+  }
+
+  return "Search cards...";
+};
 function AddDeckModal({
   open,
   allCards = [],
@@ -52,19 +70,7 @@ function AddDeckModal({
   const [imgError, setImgError] = useState(false);
   const [openDatePicker, setOpenDatePicker] = useState(null);
   const [validationError, setValidationError] = useState(null);
-  let saveButtonText;
-
-  if (saving) {
-    if (historicalVersion) {
-      saveButtonText = "Creating...";
-    } else {
-      saveButtonText = "Adding...";
-    }
-  } else if (historicalVersion) {
-    saveButtonText = "Create Historical Version";
-  } else {
-    saveButtonText = "Add Deck";
-  }
+  const saveButtonText = getSaveButtonText(saving, historicalVersion);
   const [form, setForm] = useState({
     name: "",
     hero: "",
@@ -80,6 +86,7 @@ function AddDeckModal({
     suggested_date: "",
     deck_doc: "",
     cards: "",
+    aliases: "",
     categorySelected: [],
     archetypeSelected: [],
     cardsSelected: [],
@@ -132,6 +139,7 @@ function AddDeckModal({
       suggested_date: "",
       deck_doc: "",
       cards: "",
+      aliases: initialDeck.aliases || "",
       categorySelected,
       archetypeSelected,
       cardsSelected: [],
@@ -159,13 +167,7 @@ function AddDeckModal({
   }, [open]);
 
   const normalizedFormSide = normalizeSide(form.side);
-  if (!normalizedFormSide) {
-    cardsPlaceholder = "Select side first...";
-  } else if (!form.hero) {
-    cardsPlaceholder = "Select hero first...";
-  } else {
-    cardsPlaceholder = "Search cards...";
-  }
+  const cardsPlaceholder = getCardsPlaceholder(normalizedFormSide, form.hero);
   const heroOptions = useMemo(() => {
     const seen = new Set();
     const options = [];
@@ -361,7 +363,7 @@ function AddDeckModal({
   };
 
   const handleCategoryChange = (selected) => {
-    const options = selected || [];
+    const options = (selected || []).slice(0, 2);
 
     setForm((previous) => ({
       ...previous,
@@ -371,9 +373,8 @@ function AddDeckModal({
 
     setValidationError(null);
   };
-
   const handleArchetypeChange = (selected) => {
-    const options = selected || [];
+    const options = (selected || []).slice(0, 2);
 
     setForm((previous) => ({
       ...previous,
@@ -639,6 +640,7 @@ function AddDeckModal({
         cost: Number(calculatedDeckCost),
         inspiration: String(form.inspiration ?? "").trim(),
         optimization: String(form.optimization ?? "").trim(),
+        aliases: String(form.aliases ?? "").trim(),
         suggested_date: isAdmin
           ? (() => {
               const value = String(form.suggested_date ?? "").trim();
@@ -909,15 +911,19 @@ function AddDeckModal({
                     required
                     error={fieldError("creator")}
                   />
-
                   <TextField
-                    label="Optimization"
+                    label="Additional Names"
+                    value={form.aliases}
+                    onChange={(value) => handleChange("aliases", value)}
+                  />
+                  <TextField
+                    label="Optimized By"
                     value={form.optimization}
                     onChange={(value) => handleChange("optimization", value)}
                   />
 
                   <TextField
-                    label="Inspiration"
+                    label="Inspired By"
                     value={form.inspiration}
                     onChange={(value) => handleChange("inspiration", value)}
                   />

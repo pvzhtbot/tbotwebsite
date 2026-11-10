@@ -251,7 +251,7 @@ function KeepOrScrap() {
         setLoading(true);
         setError("");
 
-        const endpoint = `${API_BASE_URL}/tbotapp/keeporscrap/`;
+        const endpoint = `${API_BASE_URL}/tbotapp/keep-or-scrap/`;
 
         const response = await fetch(endpoint, {
           signal: controller.signal,

@@ -248,7 +248,7 @@ function PublicDecks() {
 
     const fetchDecks = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/public-decks/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/community-decks/`, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -368,7 +368,7 @@ function PublicDecks() {
 
     const fetchCards = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -421,7 +421,7 @@ function PublicDecks() {
       setCollectionLoaded(false);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/user-cards/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
           method: "GET",
           credentials: "include",
           headers: {
@@ -783,7 +783,7 @@ function PublicDecks() {
         {error ? (
           <p className="error-message">{error}</p>
         ) : (
-          <p className="results-count">
+          <p className="public-count">
             All decks shown below come from only public accounts. If you want
             your decks to show up here, please edit your profile from private to
             public under{" "}
@@ -822,9 +822,11 @@ function PublicDecks() {
                   <DeckCard
                     key={deckKey}
                     decklist={deck}
-                    decklists
                     isUserDeck
                     showSuggestDeck
+                    allCards={allCards}
+                    profileSlug={deck.profile_slug || ""}
+                    creatorName={deck.display_name || deck.creator || "Creator"}
                     userCollection={userCollection}
                     collectionLoaded={collectionLoaded}
                     discordUser={discordUser}
@@ -841,7 +843,7 @@ function PublicDecks() {
         )}
       </main>
 
-      <Footer credits="Credit to AirheadZ for designing the deck banner used on this page."/>
+      <Footer credits="Credit to AirheadZ for designing the deck banner used on this page." />
     </div>
   );
 }

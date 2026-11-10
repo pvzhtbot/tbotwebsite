@@ -133,66 +133,72 @@ function HeroInfo() {
   useEffect(() => {
     const controller = new AbortController();
 
-    const loadHeroes = async () => {
-      let hasCachedHeroes = false;
-      let hasCachedCards = false;
+    
+const loadHeroes = async () => {
+  let hasCachedHeroes = false;
+  let hasCachedCards = false;
 
-      try {
-        setError("");
+  try {
+    setError("");
 
-        const cachedHeroes = getCachedData(HERO_CACHE_KEY);
-        const cachedCards = getCachedData(CARD_CACHE_KEY);
+    const cachedHeroes = getCachedData(HERO_CACHE_KEY);
+    const cachedCards = getCachedData(CARD_CACHE_KEY);
 
-        hasCachedHeroes = Boolean(cachedHeroes?.results?.length);
-        hasCachedCards = Boolean(cachedCards?.results?.length);
+    hasCachedHeroes = Boolean(cachedHeroes?.results?.length);
+    hasCachedCards = Boolean(cachedCards?.results?.length);
 
-        if (hasCachedHeroes) {
-          setCards(cachedHeroes.results);
-          setTotalHeroes(
-            Number(cachedHeroes.count) || cachedHeroes.results.length,
-          );
-          setLoading(false);
-        }
+    if (hasCachedHeroes) {
+      setCards(cachedHeroes.results);
+      setTotalHeroes(
+        Number(cachedHeroes.count) || cachedHeroes.results.length,
+      );
+      setLoading(false);
+    }
 
-        if (hasCachedCards) {
-          setAllCards(cachedCards.results);
-        }
+    if (hasCachedCards) {
+      setAllCards(cachedCards.results);
+    }
 
-        const [heroData, cardData] = await Promise.all([
-          hasCachedHeroes
-            ? null
-            : fetchJson(
-                `${API_BASE_URL}/tbotapp/heroinfo/`,
-                controller.signal,
-                "Hero",
-              ),
-          hasCachedCards
-            ? null
-            : fetchJson(
-                `${API_BASE_URL}/tbotapp/cardinfo/`,
-                controller.signal,
-                "Card",
-              ),
-        ]);
+    const [heroData, cardData] = await Promise.all([
+      hasCachedHeroes
+        ? null
+        : fetchJson(
+            `${API_BASE_URL}/tbotapp/heroes/`,
+            controller.signal,
+            "Hero",
+          ),
+      hasCachedCards
+        ? null
+        : fetchJson(
+            `${API_BASE_URL}/tbotapp/cards/`,
+            controller.signal,
+            "Card",
+          ),
+    ]);
 
-        applyHeroData(heroData);
-        applyCardData(cardData);
+    applyHeroData(heroData);
+    applyCardData(cardData);
+  } catch (err) {
+    if (isAbortError(err)) {
+      return;
+    }
 
-        console.error("Hero loading failed:", err);
+    console.error("Hero loading failed:", err);
 
-        if (!hasCachedHeroes) {
-          setCards([]);
-          setTotalHeroes(0);
-          setError(
-            `Unable to load heroes right now. ${err.message || ""}`.trim(),
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    };
+    if (!hasCachedHeroes) {
+      setCards([]);
+      setTotalHeroes(0);
+      setError(
+        `Unable to load heroes right now. ${err.message || ""}`.trim(),
+      );
+    }
+  } finally {
+    if (!controller.signal.aborted) {
+      setLoading(false);
+    }
+  }
+};
+
 
     void loadHeroes();
 

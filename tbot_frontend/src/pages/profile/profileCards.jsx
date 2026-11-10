@@ -16,7 +16,7 @@ export default function ProfileCards() {
   useEffect(() => {
     async function loadCards() {
       const response = await fetch(
-        `${API_BASE_URL}/tbotapp/user-cards/?profile=tbonegaming344`,
+        `${API_BASE_URL}/tbotapp/collection/`,
       );
 
       const data = await response.json();

@@ -1,30 +1,10 @@
 import { formatCost, hasValue } from "../../utils/deckCardHelpers";
+import { getCardSparkCost } from "../../utils/deckCost";
+
 function removeBudgetCost(name) {
-  return String(name || "").replace(/\s\d+$/, "").trim();
-}
-const ARCHETYPE_ICONS = {
-  aggro: "⚡",
-  combo: "🧩",
-  midrange: "⚖️",
-  control: "🛡️",
-  tempo: "🏃",
-};
-
-const CATEGORY_ICONS = {
-  budget: "💵",
-  competitive: "🏆",
-  ladder: "🪜",
-  meme: "😂",
-};
-
-function getDeckBadges(deck) {
-  const category = String(deck.category || "").toLowerCase().trim();
-  const archetype = String(deck.archetype || "").toLowerCase().trim();
-
-  return [
-    CATEGORY_ICONS[category],
-    ARCHETYPE_ICONS[archetype],
-  ].filter(Boolean);
+  return String(name || "")
+    .replace(/\s\d+$/, "")
+    .trim();
 }
 function getTutorialType(url) {
   const value = String(url || "").toLowerCase();
@@ -84,7 +64,7 @@ function TutorialIcon({ type }) {
       >
         <path
           fill="currentColor"
-          d="M8.1 3h7.8l5.7 10H13.8L8.1 3Zm-2.2 0L0.2 13h5.7l5.7-10H5.9Zm-.2 12L2.8 21h11.5l2.9-6H5.7Zm10.7 0 2.8 6h5.7l-2.8-6h-5.7Z"
+          d="M8.1 3h7.8l5.7 10H13.8L8.1 3Zm-2.2 0L.2 13h5.7l5.7-10H5.9Zm-.2 12L2.8 21h11.5l2.9-6H5.7Zm10.7 0 2.8 6h5.7l-2.8-6h-5.7Z"
         />
       </svg>
     );
@@ -100,6 +80,60 @@ function TutorialIcon({ type }) {
   );
 }
 
+function calculateRemainingCost(deckCards, userCollection, allCards) {
+  const ownedCards = new Map();
+
+  (userCollection || []).forEach((card) => {
+    const name = String(card.card_name ?? card.name ?? "")
+      .trim()
+      .toLowerCase();
+
+    const quantity = Number(card.quantity ?? card.count) || 0;
+
+    if (name) {
+      ownedCards.set(name, (ownedCards.get(name) || 0) + quantity);
+    }
+  });
+
+  return String(deckCards || "")
+    .split("\n")
+    .reduce((total, line) => {
+      const separatorIndex = line.lastIndexOf("|");
+
+      if (separatorIndex === -1) {
+        return total;
+      }
+
+      const name = line.slice(0, separatorIndex).trim();
+      const required = Number(line.slice(separatorIndex + 1)) || 0;
+
+      if (!name || required <= 0) {
+        return total;
+      }
+
+      const normalizedName = name.toLowerCase();
+      const owned = ownedCards.get(normalizedName) || 0;
+      const missing = Math.max(0, required - owned);
+
+      if (missing === 0) {
+        return total;
+      }
+
+      const card = (allCards || []).find(
+        (item) =>
+          String(item.card_name ?? item.name ?? item.title ?? "")
+            .trim()
+            .toLowerCase() === normalizedName,
+      );
+
+      if (!card) {
+        return total;
+      }
+
+      return total + getCardSparkCost(card) * missing;
+    }, 0);
+}
+
 function DeckCardPreview({
   deck,
   deckImage,
@@ -111,10 +145,15 @@ function DeckCardPreview({
   isAdmin,
   ownerName,
   onOpen,
+  allCards = [],
+  userCollection = [],
+  collectionLoaded = false,
+  discordUser = null,
 }) {
   const sourceType = String(
     deck.source_type || deck.sourceType || "",
   ).toLowerCase();
+
   let savedDeckSource = "Decklists";
 
   if (sourceType === "user_deck") {
@@ -122,6 +161,11 @@ function DeckCardPreview({
   } else if (sourceType === "legacy") {
     savedDeckSource = "Legacy Decks";
   }
+
+  const remainingCost =
+    collectionLoaded && discordUser
+      ? calculateRemainingCost(deck.cards, userCollection, allCards)
+      : null;
   return (
     <button
       type="button"
@@ -144,7 +188,6 @@ function DeckCardPreview({
       <div className="deck-listing-info">
         <h3>
           {removeBudgetCost(deck.name) || "Untitled Deck"}
-
           {hasValue(deck.deck_doc) && (
             <a
               href={deck.deck_doc}
@@ -175,13 +218,24 @@ function DeckCardPreview({
         </p>
 
         <p>
-          <span>Cost:</span> {formatCost(deck.cost)}
+          <span>Total Cost:</span> {formatCost(deck.cost)}
           <img
             src="https://cdn.pvzhtbot.com/icons/spark.webp"
             alt="Spark icon"
             className="spark-icon"
           />
         </p>
+
+        {remainingCost !== null && (
+          <p>
+            <span>Remaining Cost:</span> {formatCost(remainingCost)}
+            <img
+              src="https://cdn.pvzhtbot.com/icons/spark.webp"
+              alt="Spark icon"
+              className="spark-icon"
+            />
+          </p>
+        )}
 
         {hasValue(deck.creator) && (
           <p className="creator-field">
@@ -197,13 +251,7 @@ function DeckCardPreview({
         )}
 
         {isSavedDeck && (
-          <div className="saved-deck-source">
-            {isSavedDeck && (
-              <div className="saved-deck-source">
-                Saved from: {savedDeckSource}
-              </div>
-            )}
-          </div>
+          <div className="saved-deck-source">Saved from: {savedDeckSource}</div>
         )}
 
         {isAdmin && hasValue(ownerName) && (

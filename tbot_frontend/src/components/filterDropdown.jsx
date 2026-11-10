@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 
 import "../css/filterDropdown.css";
@@ -8,8 +9,6 @@ function FilterDropdown({
   value = [],
   onChange,
   multi = true,
-
-  // Optional authentication gate
   requiresAuth = false,
   isAuthenticated = true,
   authMessage = "",
@@ -38,7 +37,9 @@ function FilterDropdown({
 
   const isSelected = (option) => {
     if (multi) {
-      return selectedValues.some((selected) => selected.value === option.value);
+      return selectedValues.some(
+        (selected) => selected.value === option.value,
+      );
     }
 
     return value?.value === option.value;
@@ -52,7 +53,9 @@ function FilterDropdown({
 
       if (exists) {
         onChange(
-          selectedValues.filter((selected) => selected.value !== option.value),
+          selectedValues.filter(
+            (selected) => selected.value !== option.value,
+          ),
         );
       } else {
         onChange([...selectedValues, option]);
@@ -74,7 +77,6 @@ function FilterDropdown({
   };
 
   const handleTriggerClick = () => {
-    // Authentication-gated dropdown
     if (requiresAuth && !isAuthenticated) {
       setOpen(false);
 
@@ -98,16 +100,29 @@ function FilterDropdown({
   }
 
   return (
-    <div className={`filter-dropdown ${open ? "is-open" : ""}`} ref={ref}>
-      <button
-        type="button"
-        className={`filter-dropdown-trigger ${open ? "open" : ""}`}
-        onClick={handleTriggerClick}
-        aria-expanded={open}
-      >
-        <span className="filter-dropdown-trigger-label">{triggerLabel}</span>
+    <div
+      className={`filter-dropdown ${open ? "is-open" : ""}`}
+      ref={ref}
+    >
+      <div className="filter-dropdown-control">
+        <button
+          type="button"
+          className={`filter-dropdown-trigger ${open ? "open" : ""}`}
+          onClick={handleTriggerClick}
+          aria-expanded={open}
+        >
+          <span className="filter-dropdown-trigger-label">
+            {triggerLabel}
+          </span>
 
-        {hasSelection ? (
+          {!hasSelection && (
+            <span className="filter-dropdown-arrow" aria-hidden="true">
+              ▾
+            </span>
+          )}
+        </button>
+
+        {hasSelection && (
           <button
             type="button"
             className="filter-dropdown-clear"
@@ -116,17 +131,15 @@ function FilterDropdown({
           >
             ×
           </button>
-        ) : (
-          <span className="filter-dropdown-arrow" aria-hidden="true">
-            ▾
-          </span>
         )}
-      </button>
+      </div>
 
       {open && (
         <div className="filter-dropdown-menu">
           {options.length === 0 ? (
-            <div className="filter-dropdown-empty">No options available</div>
+            <div className="filter-dropdown-empty">
+              No options available
+            </div>
           ) : (
             options.map((option) => (
               <button
@@ -154,7 +167,8 @@ function FilterDropdown({
                 <div className="filter-item-text">
                   <div className="filter-item-title">
                     {option.label}
-                    {typeof option.count === "number" && ` (${option.count})`}
+                    {typeof option.count === "number" &&
+                      ` (${option.count})`}
                   </div>
 
                   {option.description && (

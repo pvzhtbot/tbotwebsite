@@ -1,18 +1,8 @@
-const requiredLabelStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "4px",
-};
-
-const requiredStarStyle = {
-  color: "#8b949e",
-};
-
 function RequiredLabel({ children }) {
   return (
-    <span style={requiredLabelStyle}>
+    <span className="required-label">
       {children}
-      <span style={requiredStarStyle}>*</span>
+      <span className="required-label-asterisk"> *</span>
     </span>
   );
 }

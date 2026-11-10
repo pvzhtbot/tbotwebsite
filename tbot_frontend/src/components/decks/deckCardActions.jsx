@@ -187,6 +187,11 @@ function DeckCardActions({
   deckSaved = false,
   isSavedDeck = false,
   publishedDecks = [],
+  showDeckBuilderProfile = false,
+  showPublicProfile = false,
+  deckbuilderName = "",
+  profileSlug = "",
+  creatorName = "",
 }) {
   const [showSuggestConfirmation, setShowSuggestConfirmation] = useState(false);
   const [suggestionType, setSuggestionType] = useState("new");
@@ -226,7 +231,7 @@ function DeckCardActions({
       setPublishedDeckLoadFailed(false);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/decklists/`);
+        const response = await fetch(`${API_BASE_URL}/tbotapp/decks/`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
@@ -435,6 +440,33 @@ function DeckCardActions({
             {!hideShare && (
               <button type="button" className="share-btn" onClick={onShare}>
                 {copied ? "Link Copied!" : "Share Deck"}
+              </button>
+            )}
+            {showPublicProfile && profileSlug && (
+              <button
+                type="button"
+                className="share-btn creator-profile-btn"
+                onClick={() =>
+                  window.location.assign(
+                    `/profile/${encodeURIComponent(profileSlug)}`,
+                  )
+                }
+              >
+                View {creatorName || "Creator"}'s Profile
+              </button>
+            )}
+
+            {showDeckBuilderProfile && deckbuilderName && (
+              <button
+                type="button"
+                className="share-btn deckbuilder-profile-btn"
+                onClick={() =>
+                  window.location.assign(
+                    `/deckbuilders/${encodeURIComponent(deckbuilderName)}/decks`,
+                  )
+                }
+              >
+               View {deckbuilderName}'s Deck Builder Profile
               </button>
             )}
             {showSuggestDeck && !checkingLogin && (

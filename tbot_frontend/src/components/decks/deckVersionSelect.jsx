@@ -65,6 +65,7 @@ function DeckVersionSelect({
   mode = "history",
   availableVersions = [],
   value,
+  refreshKey = 0,
 }) {
   const [versions, setVersions] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -127,7 +128,7 @@ function DeckVersionSelect({
     void loadVersions();
 
     return () => controller.abort();
-  }, [mode, source, deckId, onVersionsLoaded]);
+}, [mode, source, deckId, onVersionsLoaded, refreshKey]);
 
   useEffect(() => {
     if (!isOpen) return undefined;

@@ -14,12 +14,12 @@ from ..views.cards.user_cards import (
 
 urlpatterns = [
     path(
-        "user-cards/",
+        "collection/",
         user_cards,
         name="user_cards",
     ),
     path(
-        "profile/<str:profile_slug>/cards/",
+        "account/<str:profile_slug>/cards/",
         user_profile_cards,
         name="user_profile_cards",
     ),

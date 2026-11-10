@@ -360,6 +360,7 @@ def deck_version_upload(request, source, deck_id):
 
 
 
+
 @api_view(["POST"])
 def deck_version_restore(request, source, deck_id, version_id):
     if source not in DECK_MODELS:
@@ -422,9 +423,13 @@ def deck_version_restore(request, source, deck_id, version_id):
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
+            version_deck_id = (
+                deck.id if source == "user_deck" else deck.deckid
+            )
+
             versions = DeckVersion.objects.select_for_update().filter(
                 source_type=source,
-                deck_id=str(deck_id),
+                deck_id=str(version_deck_id),
             )
 
             version = versions.filter(pk=version_id).first()
@@ -448,19 +453,6 @@ def deck_version_restore(request, source, deck_id, version_id):
                     {"error": "This version does not contain valid card data."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-
-            latest_version = versions.order_by(
-                "-version_number",
-                "-pk",
-            ).first()
-
-            if latest_version is None:
-                return Response(
-                    {"error": "No deck versions were found."},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
-
-            current_snapshot = get_model_snapshot(deck, source)
 
             restored_data = {
                 field: normalize_restore_value(deck, field, value)
@@ -511,28 +503,6 @@ def deck_version_restore(request, source, deck_id, version_id):
             for field, value in update_values.items():
                 setattr(deck, field, value)
 
-            if version.pk != latest_version.pk:
-                version.data = current_snapshot
-                latest_version.data = restored_original
-
-                version.changed_fields = get_changed_fields(
-                    restored_original,
-                    current_snapshot,
-                )
-
-                latest_version.changed_fields = get_changed_fields(
-                    current_snapshot,
-                    restored_original,
-                )
-
-                version.save(
-                    update_fields=["data", "changed_fields"]
-                )
-
-                latest_version.save(
-                    update_fields=["data", "changed_fields"]
-                )
-
             restored_snapshot = get_model_snapshot(deck, source)
 
         return Response(
@@ -558,6 +528,7 @@ def deck_version_restore(request, source, deck_id, version_id):
             {"error": "Unable to restore deck version."},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
  
 @api_view(["PUT", "PATCH"])
 @parser_classes([JSONParser, FormParser, MultiPartParser])

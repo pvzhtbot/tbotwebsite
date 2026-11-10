@@ -60,7 +60,7 @@ function AdminLegacyDecks() {
       try {
         setCardsError("");
 
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`, {
           method: "GET",
           credentials: "include",
           signal: controller.signal,

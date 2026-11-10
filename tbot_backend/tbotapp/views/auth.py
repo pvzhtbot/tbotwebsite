@@ -1,8 +1,8 @@
 import logging
 import os
-
+import secrets
 from urllib.parse import urlencode
-
+from django.db import IntegrityError, transaction
 import requests
 from django.views.decorators.http import require_GET
 from django.conf import settings
@@ -35,17 +35,22 @@ def csrf_token(request):
     return JsonResponse({
         "csrfToken": get_token(request),
     })
-
-def discord_login(_request):
+    
+@require_GET
+def discord_login(request):
     discord_authorize_url = (
         "https://discord.com/oauth2/authorize"
     )
+
+    state = secrets.token_urlsafe(32)
+    request.session["discord_oauth_state"] = state
 
     params = {
         "client_id": settings.DISCORD_CLIENT_ID,
         "response_type": "code",
         "redirect_uri": settings.DISCORD_REDIRECT_URI,
         "scope": "identify",
+        "state": state,
     }
 
     query_string = urlencode(params)
@@ -143,59 +148,126 @@ def fetch_discord_user(access_token):
     return discord_user, None
 
 
+def _get_profile_slug_candidate(base_slug, discord_id, attempt):
+    fallback_slug = f"{base_slug}-{discord_id[-6:]}"
+
+    if attempt == 0:
+        return base_slug
+
+    if attempt == 1:
+        return fallback_slug
+
+    return f"{fallback_slug}-{attempt}"
+
+
+def _create_discord_profile(
+    discord_id,
+    username,
+    display_name,
+    avatar,
+    now,
+):
+    base_slug = username.strip().lower()
+    attempt = 0
+
+    while True:
+        profile_slug = _get_profile_slug_candidate(
+            base_slug,
+            discord_id,
+            attempt,
+        )
+
+        try:
+            with transaction.atomic():
+                return UserProfile.objects.create(
+                    discord_id=discord_id,
+                    username=username,
+                    display_name=display_name,
+                    profile_slug=profile_slug,
+                    avatar=avatar,
+                    created_at=now,
+                    updated_at=now,
+                )
+
+        except IntegrityError:
+            if not UserProfile.objects.filter(
+                profile_slug__iexact=profile_slug
+            ).exists():
+                raise
+
+            attempt += 1
+
+
+def _update_discord_profile(
+    profile,
+    username,
+    display_name,
+    avatar,
+    now,
+):
+    profile.username = username
+
+    if not profile.display_name_is_custom:
+        profile.display_name = display_name
+
+    profile.avatar = avatar
+    profile.updated_at = now
+
+    profile.save(
+        update_fields=[
+            "username",
+            "display_name",
+            "avatar",
+            "updated_at",
+        ]
+    )
+
+
 def sync_discord_user(discord_user):
     discord_id = str(discord_user["id"])
     username = discord_user["username"]
     display_name = discord_user.get("global_name") or username
     avatar = discord_user.get("avatar")
 
-    user, created = User.objects.get_or_create(
-        username=f"discord_{discord_id}",
-        defaults={"first_name": display_name},
-    )
-
-    if not created:
-        user.first_name = display_name
-
-    is_owner = discord_id.strip() == str(
-        settings.DISCORD_OWNER_ID
-    ).strip()
-
-    user.is_staff = is_owner
-    user.is_superuser = is_owner
-    user.save()
-
     now = timezone.now()
-    profile = UserProfile.objects.filter(
-        discord_id=discord_id
-    ).first()
 
-    if profile is None:
-        UserProfile.objects.create(
-            discord_id=discord_id,
-            username=username,
-            display_name=display_name,
-            profile_slug=username.strip(),
-            avatar=avatar,
-            created_at=now,
-            updated_at=now,
+    with transaction.atomic():
+        user, created = User.objects.get_or_create(
+            username=f"discord_{discord_id}",
+            defaults={"first_name": display_name},
         )
-    else:
-        profile.username = username
 
-        if not profile.display_name_is_custom:
-            profile.display_name = display_name
+        if not created:
+            user.first_name = display_name
 
-        profile.avatar = avatar
-        profile.updated_at = now
-        profile.save(
-            update_fields=[
-                "username",
-                "display_name",
-                "avatar",
-                "updated_at",
-            ]
-        )
+        is_owner = discord_id.strip() == str(
+            settings.DISCORD_OWNER_ID
+        ).strip()
+
+        user.is_staff = is_owner
+        user.is_superuser = is_owner
+        user.save()
+
+        profile = UserProfile.objects.filter(
+            discord_id=discord_id
+        ).first()
+
+        if profile is None:
+            _create_discord_profile(
+                discord_id,
+                username,
+                display_name,
+                avatar,
+                now,
+            )
+        else:
+            _update_discord_profile(
+                profile,
+                username,
+                display_name,
+                avatar,
+                now,
+            )
 
     return user, discord_id, username, display_name, avatar
 
@@ -221,7 +293,27 @@ def set_discord_session(
 
 
 def discord_callback(request):
+    expected_state = request.session.pop(
+        "discord_oauth_state",
+        None,
+    )
+    received_state = request.GET.get("state")
+
+    if (
+        not expected_state
+        or not received_state
+        or not secrets.compare_digest(
+            expected_state,
+            received_state,
+        )
+    ):
+        return JsonResponse(
+            {"error": "Invalid Discord authentication state."},
+            status=400,
+        )
+
     code = request.GET.get("code")
+
     if not code:
         return JsonResponse(
             {"error": "Discord authorization code was not provided."},
@@ -229,10 +321,12 @@ def discord_callback(request):
         )
 
     access_token, error_response = exchange_discord_code(code)
+
     if error_response:
         return error_response
 
     discord_user, error_response = fetch_discord_user(access_token)
+
     if error_response:
         return error_response
 
@@ -247,11 +341,25 @@ def discord_callback(request):
         avatar,
     )
 
-    user, discord_id, username, display_name, avatar = sync_discord_user(
-        discord_user
-    )
+    try:
+        user, discord_id, username, display_name, avatar = (
+            sync_discord_user(discord_user)
+        )
+    except IntegrityError:
+        logger.exception(
+            "Failed to synchronize Discord user: id=%s",
+            discord_id,
+        )
+
+        return JsonResponse(
+            {
+                "error": "Unable to synchronize your Discord account."
+            },
+            status=500,
+        )
 
     login(request, user)
+
     request.session.update({
         "discord_id": discord_id,
         "discord_username": username,
@@ -259,6 +367,7 @@ def discord_callback(request):
         "discord_avatar": avatar,
         "discord_access_token": access_token,
     })
+
     request.session.save()
 
     frontend_url = os.getenv(

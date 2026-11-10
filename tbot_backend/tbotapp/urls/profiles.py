@@ -32,12 +32,12 @@ urlpatterns = [
         name="public_profiles",
     ),
     path(
-        "profile/<str:profile_slug>/",
+        "account/<str:profile_slug>/",
         profile_detail,
         name="profile_by_slug",
     ),
     path(
-        "profile/<str:profile_slug>/decks/",
+        "account/<str:profile_slug>/decks/",
         public_profile_decks,
         name="public_profile_decks",
     ),

@@ -298,7 +298,7 @@ function DeckbuilderDecks() {
 
     const fetchCards = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -401,7 +401,7 @@ function DeckbuilderDecks() {
       setCollectionLoaded(false);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/user-cards/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
           method: "GET",
           credentials: "include",
           headers: {

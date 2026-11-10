@@ -7,9 +7,9 @@ import {
   useRef,
   useState,
 } from "react";
+import DeckVersionSelect from "../decks/deckVersionSelect.jsx";
 import Select from "react-select";
 import { calculateDeckCost } from "../../utils/deckCost";
-import DeckVersionSelect from "../decks/deckVersionSelect.jsx";
 import {
   ARCHETYPE_OPTIONS,
   CATEGORY_OPTIONS,
@@ -139,6 +139,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
   const originalFormRef = useRef(null);
   const [form, setForm] = useState({
     name: "",
+    aliases: "",
     hero: "",
     side: "",
     category: "",
@@ -176,7 +177,6 @@ const EditDeckModal = forwardRef(function EditDeckModal(
   const [selectedVersionNumber, setSelectedVersionNumber] = useState(
     versionNumber ?? 1,
   );
-
   useEffect(() => {
     if (!normalizedAvailableVersions.length) {
       return;
@@ -216,6 +216,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
 
     const initialForm = {
       name: deck?.name ?? "",
+      aliases: deck?.aliases ?? "",
       hero: deck?.hero ?? "",
       side: normalizeSide(deck?.side ?? ""),
       category: deck?.category ?? "",
@@ -235,6 +236,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
 
     originalFormRef.current = {
       name: String(initialForm.name ?? "").trim(),
+      aliases: String(initialForm.aliases ?? ""),
       hero: String(initialForm.hero ?? "").trim(),
       side: normalizeSide(initialForm.side),
       category: optionsToCombinedValue(initialForm.categorySelected),
@@ -492,25 +494,29 @@ const EditDeckModal = forwardRef(function EditDeckModal(
     setCardsError("");
   }, []);
 
-  const handleCategoryChange = useCallback((selected) => {
-    const options = selected || [];
+  const handleCategoryChange = (selected) => {
+    const options = (selected || []).slice(0, 2);
 
     setForm((previous) => ({
       ...previous,
       categorySelected: options,
       category: optionsToCombinedValue(options),
     }));
-  }, []);
 
-  const handleArchetypeChange = useCallback((selected) => {
-    const options = selected || [];
+    setCardsError("");
+  };
+
+  const handleArchetypeChange = (selected) => {
+    const options = (selected || []).slice(0, 2);
 
     setForm((previous) => ({
       ...previous,
       archetypeSelected: options,
       archetype: optionsToCombinedValue(options),
     }));
-  }, []);
+
+    setCardsError("");
+  };
 
   const handleCardsChange = useCallback((selected) => {
     setForm((previous) => {
@@ -594,6 +600,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
 
     return (
       String(payload.name ?? "").trim() !== original.name ||
+      String(payload.aliases ?? "") !== original.aliases ||
       String(payload.hero ?? "").trim() !== original.hero ||
       normalizeSide(payload.side) !== original.side ||
       String(payload.category ?? "").trim() !== original.category ||
@@ -639,6 +646,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
 
       const payload = {
         name: form.name ?? "",
+        aliases: String(form.aliases ?? "").trim(),
         hero: form.hero ?? "",
         side: normalizedFormSide,
         category: optionsToCombinedValue(form.categorySelected),
@@ -660,19 +668,21 @@ const EditDeckModal = forwardRef(function EditDeckModal(
         ).trim(),
       };
 
-      const changed = hasActualChanges(payload);
-
-      if (!changed) {
-        return null;
-      }
-
       payload.updated_date = getUpdatedDeckDate({
-        changed,
         isHistoricalVersion,
         deck,
         originalForm: originalFormRef.current,
       });
 
+      const changed = hasActualChanges(payload);
+
+      const versionNumberChanged =
+        isHistoricalVersion &&
+        Number(payload.version_number) !== Number(versionNumber);
+
+      if (!changed && !versionNumberChanged) {
+        return null;
+      }
       const result = await onSave(deck, payload);
 
       if (!result) {
@@ -708,6 +718,7 @@ const EditDeckModal = forwardRef(function EditDeckModal(
     hasActualChanges,
     isHistoricalVersion,
     selectedVersionNumber,
+    versionNumber,
   ]);
 
   useImperativeHandle(
@@ -750,9 +761,13 @@ const EditDeckModal = forwardRef(function EditDeckModal(
               mode="select"
               availableVersions={availableVersions}
               value={selectedVersionNumber}
-              onSelect={(version) =>
-                setSelectedVersionNumber(Number(version.version_number))
-              }
+              onSelect={(version) => {
+                const nextVersion = Number(version?.version_number);
+
+                if (Number.isInteger(nextVersion) && nextVersion >= 1) {
+                  setSelectedVersionNumber(nextVersion);
+                }
+              }}
             />
           </div>
         )}
@@ -852,7 +867,11 @@ const EditDeckModal = forwardRef(function EditDeckModal(
             value={form.creator}
             onChange={(value) => handleChange("creator", value)}
           />
-
+          <AdminModalField
+            label="Additional Names"
+            value={form.aliases}
+            onChange={(value) => handleChange("aliases", value)}
+          />
           <AdminModalField
             label="Optimization"
             value={form.optimization}

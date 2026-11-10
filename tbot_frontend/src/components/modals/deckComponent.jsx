@@ -51,6 +51,7 @@ function DeckCard({
   collectionLoaded = false,
   discordUser = null,
   profileSlug = "",
+  deckbuilderName = "",
   profileIsPublic = null,
   autoOpen = false,
   legacy = false,
@@ -223,31 +224,43 @@ function DeckCard({
 
   const ownerName = getOwnerName(deck);
 
-  useEffect(() => {
-    if (addMode) {
-      setOpen(true);
-      return;
-    }
+useEffect(() => {
+  if (addMode) {
+    setOpen(true);
+    return;
+  }
 
-    if (!deckKey) {
-      setOpen(false);
-      setEditing(false);
-      return;
-    }
+  if (!deckKey) {
+    setOpen(false);
+    setEditing(false);
+    return;
+  }
 
-    const urlDeck = searchParams.get("deck");
+  if (isAdmin) {
+    return;
+  }
 
-    if (isDeckUrlMatch(urlDeck)) {
-      setOpen(true);
-      setEditing(false);
-      return;
-    }
+  const urlDeck = searchParams.get("deck");
 
-    if (!autoOpen && !randomOpen) {
-      setOpen(false);
-      setEditing(false);
-    }
-  }, [searchParams, deckKey, shareDeckKey, addMode, autoOpen]);
+  if (isDeckUrlMatch(urlDeck)) {
+    setOpen(true);
+    setEditing(false);
+    return;
+  }
+
+  if (!autoOpen && !randomOpen) {
+    setOpen(false);
+    setEditing(false);
+  }
+}, [
+  searchParams,
+  deckKey,
+  shareDeckKey,
+  addMode,
+  autoOpen,
+  randomOpen,
+  isAdmin,
+]);
 
   useEffect(() => {
     setImgError(false);
@@ -669,9 +682,9 @@ function DeckCard({
   const editImage = getCacheBustedImageUrl(editImagePreview, deck.updated_date);
 
   const dateLabel =
-  !isUserDeck && (decklists || deckbuilder || legacy || admin)
-    ? "Suggested on"
-    : "Added on";
+    !isUserDeck && (decklists || deckbuilder || legacy || admin)
+      ? "Suggested on"
+      : "Added on";
 
   return (
     <>
@@ -686,6 +699,10 @@ function DeckCard({
         isAdmin={isAdmin}
         ownerName={ownerName}
         onOpen={openModal}
+        allCards={allCards}
+        userCollection={userCollection}
+        collectionLoaded={collectionLoaded}
+        discordUser={discordUser}
       />
 
       <DeckCardModal
@@ -708,6 +725,16 @@ function DeckCard({
         isAdmin={isAdmin}
         canManageVersions={canManageVersions}
         copied={copied}
+        showDeckBuilderProfile={decklists}
+        showPublicProfile={isUserDeck && !isSavedDeck}
+        deckbuilderName={deckbuilderName}
+        profileSlug={decklist?.profile_slug || ""}
+        creatorName={
+          decklist?.display_name ||
+          decklist?.creator_name ||
+          decklist?.creator ||
+          "Creator"
+        }
         handleShare={handleShare}
         showSuggestDeck={showSuggestDeck}
         checkingLogin={checkingLogin}

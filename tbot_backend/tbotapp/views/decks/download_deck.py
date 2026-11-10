@@ -8,7 +8,13 @@ from django.shortcuts import get_object_or_404
 
 from rest_framework.decorators import api_view
 
-from ...models import Decklist, DeckVersion, LegacyDecklist, UserDeck
+from ...models import (
+    Decklist,
+    DeckVersion,
+    LegacyDecklist,
+    UserDeck,
+    UserProfile,
+)
 
 
 CONTENT_TYPE = "text/plain"
@@ -99,6 +105,12 @@ def download_legacy_deck_image(request, deckid):
 @api_view(["GET"])
 def download_user_deck_image(request, deck_id):
     deck = get_object_or_404(UserDeck, id=deck_id)
+
+    get_object_or_404(
+        UserProfile,
+        id=deck.profile_id,
+        is_public=True,
+    )
 
     return _download_image(
         deck.image,

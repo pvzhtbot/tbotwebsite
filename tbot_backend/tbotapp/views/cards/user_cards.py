@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 from rest_framework.decorators import api_view
-
+from ..helpers import get_discord_user
 from ...models import UserProfile, UserCard, WebCards
 LOGGED_IN = "You must be logged in."
 EXCLUDED_CARD_TYPES = {
@@ -728,6 +728,21 @@ def user_profile_cards(request, profile_slug):
             status=404,
         )
 
+    discord_user = get_discord_user(request)
+
+    is_owner = (
+        discord_user is not None
+        and str(discord_user["id"]) == str(profile.discord_id)
+    )
+
+    if not profile.is_public and not is_owner:
+        return Response(
+            {
+                "error": "This profile is private."
+            },
+            status=403,
+        )
+
     user_cards = (
         UserCard.objects
         .filter(profile_id=profile.id)
@@ -784,6 +799,7 @@ def user_profile_cards(request, profile_slug):
                 ),
             }
         )
+
     return Response(
         {
             "profile": profile_slug,

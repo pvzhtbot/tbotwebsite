@@ -27,15 +27,15 @@ from ..views.decks.user_decks import (
      public_user_decks,
      public_user_decks_count
      )
-
+from ..views.custom_status import random_custom_status
 urlpatterns = [
     path(
-        "decklists/",
+        "decks/",
         decklists,
         name="decklists",
     ),
     path(
-        "legacy-decklists/",
+        "legacy-decks/",
         legacy_decklists,
         name="legacy-decklists",
     ),
@@ -60,7 +60,7 @@ urlpatterns = [
         name="download-legacy-deck-image",
     ),
     path(
-        "cardinfo/",
+        "cards/",
         card_info,
         name="card_info",
     ),
@@ -70,7 +70,7 @@ urlpatterns = [
         name="card-count",
     ),
     path(
-        "heroinfo/",
+        "heroes/",
         heroinfo,
         name="heroinfo",
     ),
@@ -79,8 +79,13 @@ urlpatterns = [
         hero_count,
         name="hero-count",
     ),
+   path(
+    "random-status/",
+    random_custom_status,
+    name="random-custom-status",
+),
     path(
-        "keeporscrap/",
+        "keep-or-scrap/",
         keep_or_scrap,
         name="keep_or_scrap",
     ),
@@ -95,7 +100,7 @@ urlpatterns = [
         name="site-updates",
     ),
     path(
-    "public-decks/",
+    "community-decks/",
     public_user_decks,
     name="public_decks",
 ),

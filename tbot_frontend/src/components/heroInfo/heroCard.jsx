@@ -1,3 +1,4 @@
+
 import {
   renderTitleText,
   renderStatsText,
@@ -19,15 +20,19 @@ function HeroCard({
   const [heroColor1, heroColor2] = getHeroColors(hero);
 
   return (
-    <button
-  type="button"
+    <div
   className="card-item hero-colored-card"
   style={{
     "--hero-color-1": heroColor1,
     "--hero-color-2": heroColor2,
   }}
-  onClick={() => onOpenHero(hero)}
 >
+  <button
+    type="button"
+    className="hero-card-open-overlay"
+    aria-label={`View ${hero.card_name || "hero"}`}
+    onClick={() => onOpenHero(hero)}
+  />
       <div className="card-item-media">
         <img
           src={hero.thumbnail}
@@ -98,7 +103,7 @@ function HeroCard({
           </div>
         )}
       </div>
-    </button>
+    </div>
   );
 }
 

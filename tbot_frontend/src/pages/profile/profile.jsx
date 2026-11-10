@@ -139,7 +139,7 @@ function Profile() {
         }
 
         const cardsResponse = await fetch(
-          `${API_BASE_URL}/tbotapp/profile/${encodeURIComponent(
+          `${API_BASE_URL}/tbotapp/account/${encodeURIComponent(
             viewerSlug,
           )}/cards/`,
           {
@@ -316,7 +316,7 @@ function Profile() {
         setLoading(true);
 
         const encodedSlug = encodeURIComponent(profile_slug);
-        const profileUrl = `${API_BASE_URL}/tbotapp/profile/${encodedSlug}/`;
+        const profileUrl = `${API_BASE_URL}/tbotapp/account/${encodedSlug}/`;
 
         const [profileData, deckData, cardsData, allCardsData] =
           await Promise.all([
@@ -336,7 +336,7 @@ function Profile() {
               "Unable to load this user's cards.",
             ),
             fetchJson(
-              `${API_BASE_URL}/tbotapp/cardinfo/`,
+              `${API_BASE_URL}/tbotapp/cards/`,
               controller.signal,
               "Card",
             ).catch((err) => {
@@ -727,7 +727,16 @@ function Profile() {
           onShare={handleShareProfile}
           onEdit={openEditProfile}
         />
-
+        {isOwner && !profile.is_public && (
+          <div className="profile-visibility-notice">
+            <span>🔒</span>
+            <p>
+              Your profile is currently private. Other users cannot view your
+              profile, decks, or card collection. Make your profile public in
+              Edit Profile to share them with others.
+            </p>
+          </div>
+        )}
         <ProfileTabs
           activeTab={activeTab}
           onTabChange={handleProfileTabChange}

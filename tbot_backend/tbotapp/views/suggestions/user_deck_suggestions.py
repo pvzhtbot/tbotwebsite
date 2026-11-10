@@ -1,5 +1,6 @@
 from datetime import timedelta
-
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.permissions import IsAuthenticated
 from django.db import IntegrityError
 from django.utils import timezone
 from django.db import IntegrityError, connection
@@ -19,7 +20,7 @@ from ...models import (
 from ..helpers import get_discord_user
 
 
-COOLDOWN_DAYS = 14
+COOLDOWN_DAYS = 7
 
 
 
@@ -337,8 +338,8 @@ def _suggestion_success_message(suggestion_type, consent_status):
 
 
 @api_view(["POST"])
-@authentication_classes([])
-@permission_classes([])
+@authentication_classes([SessionAuthentication])
+@permission_classes([IsAuthenticated])
 def user_deck_suggestion_create(request):
     discord_id, profile, error = _get_suggestion_profile(request)
 

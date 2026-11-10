@@ -340,15 +340,6 @@ def admin_bug_reports(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
-
-@api_view(["GET", "PATCH", "DELETE"])
-@parser_classes(
-    [
-        MultiPartParser,
-        FormParser,
-        JSONParser,
-    ]
-)
 def _get_admin_bug_report(bug):
     serializer = BugReportSerializer(bug)
     return Response(serializer.data, status=status.HTTP_200_OK)
@@ -431,7 +422,14 @@ def _delete_admin_bug_report(bug, bug_id):
 
     return Response(status=status.HTTP_204_NO_CONTENT)
 
-
+@api_view(["GET", "PATCH", "DELETE"])
+@parser_classes(
+    [
+        MultiPartParser,
+        FormParser,
+        JSONParser,
+    ]
+)
 def admin_bug_report_detail(request, bug_id):
     permission_error = _require_owner(request)
 

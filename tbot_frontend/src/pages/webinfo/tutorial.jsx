@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../../components/navbar.jsx";
 
 import Footer from "../../components/footer.jsx";
-
+import { API_BASE_URL } from "../../utils/api.js";
 import "../../css/webinfo/tutorial.css";
 
 const TUTORIAL_STEPS = [
@@ -59,8 +59,8 @@ const TUTORIAL_STEPS = [
     detail:
       "From your dashboard you can set a display name, choose a profile URL, and write a bio. Your profile page then becomes the central hub where other players can find you - it lists the personal decks you've chosen to share, so think of it as the storefront for your deckbuilding.",
     icon: "👤",
-    link: "/dashboard",
-    linkText: "Manage Your Profile ",
+    link: "profile",
+    linkText: "Manage Your Profile",
   },
   {
     id: "privacy",
@@ -71,7 +71,7 @@ const TUTORIAL_STEPS = [
     detail:
       "A public profile can be visited by anyone, who'll see your bio, avatar, and the decks you display on it. A private profile hides that page from public browsing entirely - but you can still hand anyone a link to one of your decks. That's because a profile link and a deck link are different things: a profile link opens your whole profile, while a deck link opens just that one deck, whether your profile is public or private.",
     icon: "🔒",
-    link: "/dashboard",
+    link: "profile",
     linkText: "Manage Your Profile",
   },
   {
@@ -186,7 +186,34 @@ const TUTORIAL_STEPS = [
 function Tutorial() {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState(false);
+  const [profileUrl, setProfileUrl] = useState("/dashboard");
 
+  useEffect(() => {
+    const loadProfileUrl = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/profile/me/`, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+          },
+          credentials: "include",
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+        const slug = data?.profile?.profile_slug;
+
+        if (slug) {
+          setProfileUrl(`/profile/${encodeURIComponent(slug)}`);
+        }
+      } catch (error) {
+        console.error("Unable to load tutorial profile link:", error);
+      }
+    };
+
+    void loadProfileUrl();
+  }, []);
   const touchStartX = useRef(null);
   const touchStartY = useRef(null);
 
@@ -211,9 +238,11 @@ function Tutorial() {
       </div>
     );
   } else if (step.link) {
+    const linkTo = step.link === "profile" ? profileUrl : step.link;
+
     stepLinks = (
       <div className="tutorial-links">
-        <Link to={step.link} className="tutorial-link-button">
+        <Link to={linkTo} className="tutorial-link-button">
           {step.linkText}
         </Link>
       </div>

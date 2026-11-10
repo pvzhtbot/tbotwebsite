@@ -1,3 +1,5 @@
+import { normalizeCardName } from "./deckFilters";
+
 export const CARD_SPARK_COSTS = {
   "Exploding Fruitcake": 2000,
   "Hot Date": 2000,
@@ -20,12 +22,6 @@ export const RARITY_SPARK_COSTS = {
   uncommon: 50,
   common: 0,
 };
-
-const normalizeName = (value) =>
-  String(value || "")
-    .trim()
-    .toLowerCase();
-
 
 export const getCardSparkCost = (card) => {
   const name = String(
@@ -50,7 +46,6 @@ export const getCardSparkCost = (card) => {
     .trim()
     .toLowerCase();
 
-
   if (rarity.includes("legendary")) {
     return RARITY_SPARK_COSTS.legendary;
   }
@@ -71,42 +66,33 @@ export const getCardSparkCost = (card) => {
     return RARITY_SPARK_COSTS.uncommon;
   }
 
-  return RARITY_SPARK_COSTS.common;
+  if (rarity.includes("common")) {
+    return RARITY_SPARK_COSTS.common;
+  }
+
+  return null;
 };
 
+export const calculateDeckCost = (cardsSelected, allCards) => {
+  return (cardsSelected || []).reduce((total, selected) => {
+    const card = (Array.isArray(allCards) ? allCards : []).find(
+      (item) =>
+        normalizeCardName(
+          item?.card_name ?? item?.name ?? item?.title,
+        ) === normalizeCardName(selected.value),
+    );
 
-export const calculateDeckCost = (
-  cardsSelected,
-  allCards,
-) => {
-  return (cardsSelected || []).reduce(
-    (total, selected) => {
+    if (!card) {
+      return total;
+    }
 
-      const card = allCards.find(
-        (item) =>
-          normalizeName(
-            item.card_name ??
-            item.name ??
-            item.title,
-          ) ===
-          normalizeName(selected.value),
-      );
+    const count = Number(selected.count) || 0;
+    const sparkCost = getCardSparkCost(card);
 
+    if (sparkCost === null) {
+      return total;
+    }
 
-      if (!card) {
-        return total;
-      }
-
-
-      const count =
-        Number(selected.count) || 0;
-
-
-      return (
-        total +
-        getCardSparkCost(card) * count
-      );
-    },
-    0,
-  );
+    return total + sparkCost * count;
+  }, 0);
 };

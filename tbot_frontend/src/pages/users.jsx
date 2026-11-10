@@ -660,7 +660,7 @@ function Users() {
         </div>
 
         <div className="users-results-bar">
-          <p>
+         <p className="discord-servers-note">
             All profiles shown below come from only public accounts. If you
             want your profile to show up here, please edit your profile from
             private to public under{" "}
@@ -682,7 +682,7 @@ function Users() {
         />
       </main>
 
-      <Footer credits="Browse public Tbot profiles and explore their decklists." />
+      <Footer />
     </div>
   );
 }

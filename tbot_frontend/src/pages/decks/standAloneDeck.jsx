@@ -126,7 +126,7 @@ function StandaloneDeckPage() {
 
     const fetchCards = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`, {
           method: "GET",
           headers: {
             Accept: "application/json",

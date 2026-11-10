@@ -1,7 +1,6 @@
 const API = String(process.env.DJANGO_API_URL || "").replace(/\/$/, "");
 
 const SITE_URL = "https://pvzhtbot.com";
-
 const DEFAULT_TITLE = "Tbot - Plants vs. Zombies Heroes";
 
 const DEFAULT_DESCRIPTION =
@@ -335,7 +334,7 @@ function cardToOg(card) {
   }
 
   return {
-    title: `${name} - TBOT Card Info`,
+    title: `${name} - Tbot Card Info`,
     description:
       truncate(parts.join("\n"), 500) ||
       `View information about ${name} on Tbot.`,
@@ -627,7 +626,7 @@ async function fetchProfile(slug) {
 
   const encodedSlug = encodeURIComponent(String(slug).trim());
 
-  return fetchJson(`${API}/tbotapp/profile/${encodedSlug}/`);
+  return fetchJson(`${API}/tbotapp/account/${encodedSlug}/`);
 }
 
 async function fetchProfileDecks(slug) {
@@ -637,7 +636,7 @@ async function fetchProfileDecks(slug) {
 
   const encodedSlug = encodeURIComponent(String(slug).trim());
 
-  return fetchJson(`${API}/tbotapp/profile/${encodedSlug}/decks/`);
+  return fetchJson(`${API}/tbotapp/account/${encodedSlug}/decks/`);
 }
 
 async function resolveProfileMetadata(pathname, query) {
@@ -700,7 +699,7 @@ async function resolvePublicDeckMetadata(query) {
 
   if (!deckKey) return getStaticMetadata("/publicdecks");
 
-  const data = await fetchJson(`${API}/tbotapp/public-decks/`);
+  const data = await fetchJson(`${API}/tbotapp/community-decks/`);
   const candidates = [data, data?.decks, data?.results];
 
   for (const candidate of candidates) {
@@ -724,7 +723,7 @@ async function resolveDeckListMetadata(pathname, query) {
   if (!deckKey) return getStaticMetadata(pathname);
 
   const endpoint =
-    pathname === "/decklists" ? "decklists" : "legacy-decklists";
+    pathname === "/decklists" ? "decks" : "legacy-decks";
 
   const data = await fetchJson(`${API}/tbotapp/${endpoint}/`);
   const deck = findDeckInList(data, deckKey);
@@ -774,7 +773,7 @@ async function resolveDeckbuilderMetadata(pathname, query) {
 async function resolveCardMetadata(query) {
   if (!query.card) return null;
 
-  const data = await fetchJson(`${API}/tbotapp/cardinfo/`);
+  const data = await fetchJson(`${API}/tbotapp/cards/`);
   return cardToOg(findCardInList(data, query.card));
 }
 

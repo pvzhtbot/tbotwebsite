@@ -472,7 +472,7 @@ function CardBrowser({
 
     const fetchCards = async () => {
       try {
-        const endpoint = `${API_BASE_URL}/tbotapp/cardinfo/`;
+        const endpoint = `${API_BASE_URL}/tbotapp/cards/`;
 
         const response = await fetch(endpoint, {
           signal: controller.signal,
@@ -754,7 +754,8 @@ function CardBrowser({
         rarityFilter={rarityFilter}
         setRarityFilter={setRarityFilter}
         setOptions={setOptions}
-        setFilter={setSetFilter}
+        setFilter={setFilter}
+        setSetFilter={setSetFilter}
         typeOptions={typeOptions}
         typeFilter={typeFilter}
         setTypeFilter={setTypeFilter}

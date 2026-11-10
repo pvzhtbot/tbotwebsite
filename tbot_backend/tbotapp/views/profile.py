@@ -1,7 +1,7 @@
 from django.db import IntegrityError
 
 from django.shortcuts import get_object_or_404
-
+import re
 from rest_framework import status
 
 from rest_framework.decorators import (
@@ -77,9 +77,9 @@ def profile_me(request):
 @api_view(["GET"])
 def profile_detail(request, profile_slug):
     profile = get_object_or_404(
-    UserProfile,
-    profile_slug__iexact=profile_slug.strip(),
-)
+        UserProfile,
+        profile_slug__iexact=profile_slug.strip(),
+    )
 
     discord_user = get_discord_user(request)
 
@@ -101,6 +101,14 @@ def profile_detail(request, profile_slug):
         is_site_owner = (
             discord_username == f"discord_{profile.discord_id}"
             and str(discord_user["id"]) == str(profile.discord_id)
+        )
+
+    if not profile.is_public and not is_owner:
+        return Response(
+            {
+                "error": "This profile is private."
+            },
+            status=status.HTTP_403_FORBIDDEN,
         )
 
     deck_count = UserDeck.objects.filter(
@@ -228,7 +236,6 @@ def _validate_display_name(value):
 
     return display_name, None
 
-
 def _validate_profile_slug(value, profile_id):
     profile_slug = str(value).strip().lower()
 
@@ -246,6 +253,13 @@ def _validate_profile_slug(value, profile_id):
             status.HTTP_400_BAD_REQUEST,
         )
 
+    if not re.fullmatch(r"[a-z0-9_.-]+", profile_slug):
+        return (
+            None,
+            "Profile slug can only contain lowercase letters, numbers, underscores, hyphens, and periods.",
+            status.HTTP_400_BAD_REQUEST,
+        )
+
     existing_profile = (
         UserProfile.objects
         .filter(profile_slug=profile_slug)
@@ -260,6 +274,20 @@ def _validate_profile_slug(value, profile_id):
             status.HTTP_409_CONFLICT,
         )
 
+    reserved_username = (
+        UserProfile.objects
+        .filter(username__iexact=profile_slug)
+        .exclude(id=profile_id)
+        .exists()
+    )
+
+    if reserved_username:
+        return (
+            None,
+            "That profile URL is reserved for another Discord user.",
+            status.HTTP_409_CONFLICT,
+        )
+
     return profile_slug, None, None
 
 
@@ -268,6 +296,9 @@ def _validate_avatar(value):
 
     if len(avatar) > 500:
         return None, "Avatar URL cannot exceed 500 characters."
+
+    if avatar and not re.fullmatch(r"[a-fA-F0-9]+", avatar):
+        return None, "Invalid Discord avatar hash."
 
     return avatar, None
 

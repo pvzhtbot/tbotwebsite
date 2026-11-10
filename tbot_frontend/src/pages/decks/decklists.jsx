@@ -73,6 +73,7 @@ function DeckResults({
   filteredDecks,
   randomSelection,
   decks,
+  allCards,
   userCollection,
   collectionLoaded,
   discordUser,
@@ -96,7 +97,9 @@ function DeckResults({
           <DeckCard
             key={deckKey}
             decklist={deck}
+            deckbuilderName={deck.deckbuilder_name || ""}
             publishedDecks={decks}
+            allCards={allCards}
             decklists
             userCollection={userCollection}
             collectionLoaded={collectionLoaded}
@@ -204,7 +207,7 @@ function DecklistsPage() {
 
     const fetchDecks = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/decklists/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/decks/`, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -347,7 +350,7 @@ function DecklistsPage() {
 
     const fetchCards = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -448,7 +451,7 @@ function DecklistsPage() {
       setCollectionLoaded(false);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/user-cards/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
           method: "GET",
           credentials: "include",
           headers: {
@@ -685,7 +688,7 @@ function DecklistsPage() {
       <Navbar />
 
       <main className="deck-content">
-          <h1>PVZ Heroes Decks</h1>
+        <h1>PVZ Heroes Decks</h1>
 
         <div className="deck-browser">
           <img
@@ -838,6 +841,7 @@ function DecklistsPage() {
           filteredDecks={filteredDecks}
           randomSelection={randomSelection}
           decks={decks}
+          allCards={allCards}
           userCollection={userCollection}
           collectionLoaded={collectionLoaded}
           discordUser={discordUser}

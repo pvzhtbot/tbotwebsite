@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-
+import { getCardSparkCost } from "../../utils/deckCost";
+import { normalizeCardName } from "../../utils/deckFilters";
 import AddDeckModal from "../modals/addDeckModal.jsx";
 import EditDeckModal from "../modals/editDeckModal.jsx";
 import DeckCardActions from "../decks/deckCardActions.jsx";
@@ -69,7 +70,7 @@ function getYouTubeEmbedUrl(url) {
   }
 }
 
-function getMissingCards(deckCards, userCollection) {
+function getMissingCards(deckCards, userCollection, allCards) {
   const ownedCards = new Map();
 
   for (const card of userCollection) {
@@ -99,17 +100,44 @@ function getMissingCards(deckCards, userCollection) {
       }
 
       const owned = ownedCards.get(name.toLowerCase()) || 0;
+      const missing = Math.max(0, required - owned);
 
+      if (missing === 0) return null;
+
+      const cardDatabase = Array.isArray(allCards) ? allCards : [];
+
+      const card = (Array.isArray(allCards) ? allCards : []).find(
+        (item) =>
+          normalizeCardName(
+            item?.card_name ?? item?.cardName ?? item?.name ?? item?.title,
+          ) === normalizeCardName(name),
+      );
+      console.log(
+        "Forget-Me-Nuts:",
+        allCards?.filter((card) =>
+          JSON.stringify(card).toLowerCase().includes("forget-me-nuts"),
+        ),
+      );
+      if (!card) {
+        console.error("Card not found for remaining cost:", {
+          name,
+          totalCards: cardDatabase.length,
+          sampleCard: cardDatabase[0],
+        });
+      }
+
+      const sparkCost = card ? getCardSparkCost(card) : null;
       return {
         name,
         required,
         owned,
-        missing: Math.max(0, required - owned),
+        missing,
+        sparkCost,
+        remainingCost: sparkCost === null ? null : sparkCost * missing,
       };
     })
-    .filter((card) => card && card.missing > 0);
+    .filter(Boolean);
 }
-
 function DeckImageContent({
   editing,
   deck,
@@ -240,6 +268,11 @@ function DeckImagePanel(props) {
     handleDeleteHistoricalVersion,
     cancelHistoricalEditing,
     handleSaveHistoricalVersion,
+    showDeckBuilderProfile,
+    showPublicProfile,
+    deckbuilderName,
+    profileSlug,
+    creatorName,
   } = props;
 
   return (
@@ -280,6 +313,11 @@ function DeckImagePanel(props) {
           savingDeck={savingDeck}
           deckSaved={deckSaved}
           isSavedDeck={isSavedDeck}
+          showDeckBuilderProfile={showDeckBuilderProfile}
+          showPublicProfile={showPublicProfile}
+          deckbuilderName={deckbuilderName}
+          profileSlug={profileSlug}
+          creatorName={creatorName}
         />
       )}
 
@@ -346,7 +384,7 @@ function DescriptionSection({ description }) {
   );
 }
 
-function MissingCardsSection({ missingCards }) {
+function MissingCardsSection({ missingCards, remainingCost }) {
   const [expanded, setExpanded] = useState(true);
 
   return (
@@ -390,6 +428,19 @@ function MissingCardsSection({ missingCards }) {
       {expanded && missingCards.length === 0 && (
         <p>You own every card needed for this deck.</p>
       )}
+      {missingCards.length > 0 && (
+        <div className="missing-cards-cost">
+          <span>Remaining Cost:</span>
+          <strong>
+            {formatCost(remainingCost)}
+            <img
+              src="https://cdn.pvzhtbot.com/icons/spark.webp"
+              alt="Spark icon"
+              className="spark-icon"
+            />
+          </strong>
+        </div>
+      )}
     </section>
   );
 }
@@ -403,6 +454,21 @@ function DeckMetadata({
 }) {
   return (
     <section className="modal-metadata">
+      <div className="metadata-item">
+        <span className="label">Category</span>
+        <span className="value">{deck.category || "-"}</span>
+      </div>
+      <div className="metadata-item cost-item">
+        <span className="label">Total Cost</span>
+        <span className="cost-value">
+          {formatCost(deck.cost)}
+          <img
+            src="https://cdn.pvzhtbot.com/icons/spark.webp"
+            alt="Spark icon"
+            className="spark-icon"
+          />
+        </span>
+      </div>
       {hasValue(tutorialUrl) && (
         <div className="metadata-item deck-tutorial-item">
           <span className="label">Deck Tutorial</span>
@@ -431,27 +497,9 @@ function DeckMetadata({
           )}
         </div>
       )}
-
-      <div className="metadata-item">
-        <span className="label">Category</span>
-        <span className="value">{deck.category || "-"}</span>
-      </div>
-
       <div className="metadata-item">
         <span className="label">Archetype</span>
         <span className="value">{deck.archetype || "-"}</span>
-      </div>
-
-      <div className="metadata-item cost-item">
-        <span className="label">Cost</span>
-        <span className="cost-value">
-          {formatCost(deck.cost)}
-          <img
-            src="https://cdn.pvzhtbot.com/icons/spark.webp"
-            alt="Spark icon"
-            className="spark-icon"
-          />
-        </span>
       </div>
 
       {isAdmin && hasValue(ownerName) && (
@@ -476,6 +524,7 @@ function DeckInfoPanel({
   setEditSavingLocal,
   description,
   missingCards,
+  remainingCost,
   discordUser,
   collectionLoaded,
   tutorialUrl,
@@ -507,6 +556,7 @@ function DeckInfoPanel({
     return (
       <div className="modal-info">
         <EditDeckModal
+          key={viewedVersion?.id ?? "current"}
           ref={editModalRef}
           deck={deck}
           allCards={allCards}
@@ -517,6 +567,7 @@ function DeckInfoPanel({
           onSavingChange={setEditSavingLocal}
           isHistoricalVersion={isHistoricalVersion}
           versionNumber={versionNumber}
+          versionId={viewedVersion?.id}
           availableVersions={availableVersions}
         />
       </div>
@@ -542,6 +593,7 @@ function DeckInfoPanel({
           selectedVersion={viewedVersion}
           onSelect={onSelectVersion}
           onVersionsLoaded={onVersionsLoaded}
+          refreshKey={versionSelectorKey}
         />
       )}
 
@@ -590,7 +642,10 @@ function DeckInfoPanel({
       <DescriptionSection description={description} />
 
       {discordUser && collectionLoaded && (
-        <MissingCardsSection missingCards={missingCards} />
+        <MissingCardsSection
+          missingCards={missingCards}
+          remainingCost={remainingCost}
+        />
       )}
 
       <DeckMetadata
@@ -688,6 +743,11 @@ function DeckCardModal(props) {
     requestedVersionId,
     onVersionUrlChange,
     versionDeckId: versionDeckIdProp,
+    showDeckBuilderProfile = false,
+    showPublicProfile = false,
+    deckbuilderName = "",
+    creatorName = "",
+    profileSlug = "",
   } = props;
 
   const [viewedVersion, setViewedVersion] = useState(null);
@@ -701,44 +761,41 @@ function DeckCardModal(props) {
   const [availableVersions, setAvailableVersions] = useState([]);
 
   const handleVersionsLoaded = useCallback((versions) => {
-  setAvailableVersions(versions);
-}, []);
+    setAvailableVersions(versions);
+  }, []);
 
-useEffect(() => {
-  if (!availableVersions.length) return;
+  useEffect(() => {
+    if (!availableVersions.length) return;
 
-  if (!requestedVersionId) {
-    setViewedVersion((current) => (current ? null : current));
-    return;
-  }
+    if (!requestedVersionId) {
+      setViewedVersion((current) => (current ? null : current));
+      return;
+    }
 
-  const matchingVersion = availableVersions.find(
-    (version) =>
-      String(version.version_number) === String(requestedVersionId),
-  );
-
-  if (matchingVersion) {
-    setViewedVersion((current) =>
-      String(current?.id) === String(matchingVersion.id)
-        ? current
-        : matchingVersion,
+    const matchingVersion = availableVersions.find(
+      (version) =>
+        String(version.version_number) === String(requestedVersionId),
     );
-  }
-}, [requestedVersionId, availableVersions]);
+
+    if (matchingVersion) {
+      setViewedVersion((current) =>
+        String(current?.id) === String(matchingVersion.id)
+          ? current
+          : matchingVersion,
+      );
+    }
+  }, [requestedVersionId, availableVersions]);
   const isEditingDisplayedDeck = editing || editingHistoricalVersion;
- const versionDeckId =
-  versionDeckIdProp ??
-  (versionSource === "user_deck"
-    ? deck.source_deck_id ??
-      deck.sourceDeckId ??
-      deck.id ??
-      deck.deckid
-    : deck.source_deck_id ??
-      deck.sourceDeckId ??
-      deck.deckid ??
-      deck.deckID ??
-      deck.deckId ??
-      deck.id);
+  const versionDeckId =
+    versionDeckIdProp ??
+    (versionSource === "user_deck"
+      ? (deck.source_deck_id ?? deck.sourceDeckId ?? deck.id ?? deck.deckid)
+      : (deck.source_deck_id ??
+        deck.sourceDeckId ??
+        deck.deckid ??
+        deck.deckID ??
+        deck.deckId ??
+        deck.id));
   const viewingOldVersion = Boolean(viewedVersion);
 
   const displayDeck = useMemo(() => {
@@ -759,9 +816,21 @@ useEffect(() => {
   const missingCards = useMemo(() => {
     if (!collectionLoaded || !discordUser) return [];
 
-    return getMissingCards(displayDeck.cards, userCollection);
-  }, [displayDeck.cards, userCollection, collectionLoaded, discordUser]);
-
+    return getMissingCards(displayDeck.cards, userCollection, allCards);
+  }, [
+    displayDeck.cards,
+    userCollection,
+    collectionLoaded,
+    discordUser,
+    allCards,
+  ]);
+  const remainingCost = useMemo(() => {
+    return missingCards.reduce(
+      (total, card) =>
+        card.remainingCost === null ? total : total + card.remainingCost,
+      0,
+    );
+  }, [missingCards]);
   const handleStartVersionDraft = () => {
     setVersionActionError("");
     setVersionActionMessage("");
@@ -817,12 +886,14 @@ useEffect(() => {
       }
 
       const result = await response.json();
-      const updatedVersion = result.version;
+      const updatedVersion = result.version || (result.id ? result : null);
 
-      if (updatedVersion) {
-        setViewedVersion(updatedVersion);
+      if (!updatedVersion) {
+        throw new Error("The server did not return an updated version.");
       }
 
+      setViewedVersion(updatedVersion);
+      onVersionUrlChange?.(updatedVersion.version_number);
       setVersionActionMessage("Historical version updated successfully.");
       setVersionSelectorKey((key) => key + 1);
 
@@ -1057,15 +1128,14 @@ useEffect(() => {
   const youtubeEmbedUrl = getYouTubeEmbedUrl(tutorialUrl);
 
   const handleSelectVersion = (version) => {
-  resetHistoricalEditImageState?.();
-  setEditingHistoricalVersion(false);
-  setViewedVersion(version);
-  setVersionActionError("");
-  setVersionActionMessage("");
-  setImgError(false);
-  onVersionUrlChange?.(version?.version_number ?? null);
-};
-
+    resetHistoricalEditImageState?.();
+    setEditingHistoricalVersion(false);
+    setViewedVersion(version);
+    setVersionActionError("");
+    setVersionActionMessage("");
+    setImgError(false);
+    onVersionUrlChange?.(version?.version_number ?? null);
+  };
   const handleClose = () => {
     resetHistoricalEditImageState?.();
     setEditingHistoricalVersion(false);
@@ -1136,7 +1206,9 @@ useEffect(() => {
                 isSaving={isSaving || versionActionLoading}
                 isAdmin={isAdmin}
                 copied={copied}
-                handleShare={() => handleShare(viewingOldVersion ? viewedVersion : null)}
+                handleShare={() =>
+                  handleShare(viewingOldVersion ? viewedVersion : null)
+                }
                 showSuggestDeck={showSuggestDeck}
                 checkingLogin={checkingLogin}
                 suggesting={suggesting}
@@ -1162,6 +1234,7 @@ useEffect(() => {
                 handleDelete={handleDelete}
                 cancelEditing={cancelEditing}
                 handleEditSave={handleEditSave}
+                creatorName={creatorName}
                 dateLabel={dateLabel}
                 viewingOldVersion={viewingOldVersion}
                 startHistoricalEditing={startHistoricalEditing}
@@ -1170,6 +1243,10 @@ useEffect(() => {
                 handleSaveHistoricalVersion={handleSaveHistoricalVersion}
                 viewedVersion={viewedVersion}
                 canManageVersions={canManageVersions}
+                showDeckBuilderProfile={showDeckBuilderProfile}
+                showPublicProfile={showPublicProfile}
+                deckbuilderName={deckbuilderName}
+                profileSlug={profileSlug}
               />
 
               <DeckInfoPanel
@@ -1202,6 +1279,7 @@ useEffect(() => {
                 suggestCooldown={suggestCooldown}
                 suggestionId={suggestionId}
                 versionSource={versionSource}
+                remainingCost={remainingCost}
                 versionDeckId={versionDeckId}
                 viewedVersion={viewedVersion}
                 onSelectVersion={handleSelectVersion}

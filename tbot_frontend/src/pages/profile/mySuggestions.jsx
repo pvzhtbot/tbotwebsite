@@ -224,7 +224,7 @@ function MySuggestions() {
 
     const loadCards = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`);
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`);
 
         if (!response.ok) {
           return;
@@ -314,7 +314,7 @@ function MySuggestions() {
       setCollectionLoading(true);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/user-cards/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
           method: "GET",
           credentials: "include",
         });

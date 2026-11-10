@@ -179,7 +179,7 @@ function LegacyDecksPage() {
     const fetchLegacyDecks = async () => {
       try {
         const response = await fetch(
-          `${API_BASE_URL}/tbotapp/legacy-decklists/`,
+          `${API_BASE_URL}/tbotapp/legacy-decks/`,
           {
             method: "GET",
             headers: {
@@ -305,7 +305,7 @@ function LegacyDecksPage() {
 
     const fetchCards = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/cardinfo/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/cards/`, {
           method: "GET",
           headers: {
             Accept: "application/json",
@@ -352,7 +352,7 @@ function LegacyDecksPage() {
 
     const fetchUserCollection = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/user-cards/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
           method: "GET",
           headers: {
             Accept: "application/json",

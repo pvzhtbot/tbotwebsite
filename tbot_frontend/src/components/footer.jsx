@@ -53,10 +53,8 @@ function Footer({ credits }) {
           © {year} Tbot. All rights reserved. Web page designed and coded by{" "}
           <span className="footer-highlight">Tbone</span>.
           <br />
-          Credit to <span className="footer-highlight">Flowerr</span> on Discord for footer, homepage, and card explanations backgrounds.
+          Credit to <span className="footer-highlight">Flowerr</span> on Discord for footer, homepage, card explanations backgrounds and Thanksgiving Icon.
           <br />
-          Credit to <span className="footer-highlight">LumpyMilkTea</span> for
-          veterans day navbar icon. <br/>
           Credit to <span className="footer-highlight">AirheadZ</span> for banners on the following pages: Decklists, Legacy Decks, Public Decks and Card Info
         </p>
 

@@ -393,16 +393,6 @@ function createSvg({ name, username, bio, deckCount, cardCount, avatar }) {
     stroke="#30363b"
     stroke-width="2"
   />
-
-  <rect
-    x="32"
-    y="32"
-    width="12"
-    height="${CARD_HEIGHT}"
-    rx="6"
-    fill="#8fe38b"
-  />
-
   ${avatarMarkup}
 
   <text

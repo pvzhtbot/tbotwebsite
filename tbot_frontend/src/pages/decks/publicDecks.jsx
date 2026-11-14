@@ -795,7 +795,7 @@ function PublicDecks() {
             .
             <br />
             All decks on the Tbot website are exclusive to Tbot and have
-            been added from their respective creators.
+            been added onto to public decks by their respective creators.
             Permission from Tbone and the original creators is required before
             reposting or adding these decks to another database.
             <br />

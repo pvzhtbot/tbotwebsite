@@ -930,48 +930,12 @@ def admin_decklist_delete(request, deckid):
         with transaction.atomic():
             deck = Decklist.objects.get(deckid=deckid)
 
-            legacy_max_id = (
-                LegacyDecklist.objects.aggregate(
-                    max_id=Max("deckid")
-                )["max_id"] or 0
-            )
-
-            next_legacy_id = int(legacy_max_id) + 1
-
             version_records = list(
                 DeckVersion.objects.filter(
                     source_type="deck",
                     deck_id=str(deck.deckid),
                 ).order_by("version_number")
             )
-
-            conflicting_versions = DeckVersion.objects.filter(
-                source_type="legacy",
-                deck_id=str(next_legacy_id),
-                version_number__in=[
-                    version.version_number
-                    for version in version_records
-                ],
-            )
-
-            if conflicting_versions.exists():
-                return Response(
-                    {
-                        "error": (
-                            "Cannot archive this deck because "
-                            "version history already exists "
-                            "for the destination legacy ID."
-                        ),
-                        "legacy_deck_id": next_legacy_id,
-                        "conflicting_versions": list(
-                            conflicting_versions.values_list(
-                                "version_number",
-                                flat=True,
-                            )
-                        ),
-                    },
-                    status=status.HTTP_409_CONFLICT,
-                )
 
             current_image_url = deck.image
             archived_image_url = current_image_url
@@ -1001,8 +965,7 @@ def admin_decklist_delete(request, deckid):
                     (version, version_data)
                 )
 
-            LegacyDecklist.objects.create(
-                deckid=next_legacy_id,
+            legacy_deck = LegacyDecklist.objects.create(
                 side=deck.side,
                 hero=deck.hero,
                 name=deck.name,
@@ -1020,6 +983,8 @@ def admin_decklist_delete(request, deckid):
                 suggested_date=deck.suggested_date,
                 updated_date=deck.updated_date,
             )
+
+            next_legacy_id = legacy_deck.deckid
 
             for version, version_data in migrated_versions:
                 version.data = version_data

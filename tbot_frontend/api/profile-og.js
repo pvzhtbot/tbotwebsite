@@ -201,7 +201,7 @@ function getAvatarUrl(profile) {
 }
 
 async function fetchProfile(slug) {
-  const url = `${API}/tbotapp/profile/` + `${encodeURIComponent(slug)}/`;
+  const url = `${API}/tbotapp/account/` + `${encodeURIComponent(slug)}/`;
 
   const response = await fetch(url, {
     method: "GET",

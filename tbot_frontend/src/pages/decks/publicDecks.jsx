@@ -248,13 +248,16 @@ function PublicDecks() {
 
     const fetchDecks = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/community-decks/`, {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
+        const response = await fetch(
+          `${API_BASE_URL}/tbotapp/community-decks/`,
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+            },
+            signal: controller.signal,
           },
-          signal: controller.signal,
-        });
+        );
 
         if (!response.ok) {
           throw new Error(await getRequestErrorMessage(response));
@@ -783,13 +786,18 @@ function PublicDecks() {
         {error ? (
           <p className="error-message">{error}</p>
         ) : (
-          <p className="public-count">
-            All decks shown below come from only public accounts. If you want
-            your decks to show up here, please edit your profile from private to
-            public under{" "}
+          <p className="deck-note">
+            All decks shown below come from public accounts. To have your decks
+            appear here, edit your profile from private to public under{" "}
             <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
               Your Profile
             </Link>
+            .
+            <br />
+            All decks on the Tbot website are exclusive to Tbot and have
+            been added from their respective creators.
+            Permission from Tbone and the original creators is required before
+            reposting or adding these decks to another database.
             <br />
             Showing {filteredDecks.length} of {totalDecks} public decks
           </p>
@@ -843,7 +851,7 @@ function PublicDecks() {
         )}
       </main>
 
-      <Footer/>
+      <Footer />
     </div>
   );
 }

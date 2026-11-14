@@ -816,7 +816,8 @@ function DecklistsPage() {
         {error ? (
           <p className="error-message">{error}</p>
         ) : (
-          <p className="results-count">
+          <p className="deck-note">
+            All decks on the Tbot website are exclusive to Tbot and have permission to be used and added from the deck creator. Permission from Tbone and the original creators is required before reposting or adding the deck to another database. <br/>
             Showing {filteredDecks.length} of{" "}
             {totalDecks !== null ? totalDecks : decks.length} decks
           </p>

@@ -137,7 +137,16 @@
   color: #ffffff;
   text-decoration: none;
 }
-
+.deck-note {
+  margin: 0 0 22px;
+  padding: 15px 18px;
+  border: 1px solid #2b3236;
+  border-radius: 10px;
+  background: #15191c;
+  color: #899296;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .deck-tutorial-icon {
   width: 20px;
   height: 20px;

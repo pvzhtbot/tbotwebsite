@@ -68,7 +68,68 @@ function writeSessionCache(key, value) {
     console.warn(`Unable to write session cache "${key}":`, error);
   }
 }
+function LegacyDeckResults({
+  error,
+  filteredDecks,
+  totalDecks,
+  decks,
+  randomSelection,
+  allCards,
+  collectionCards,
+  isAuthenticated,
+  handleRandomDeckOpened,
+}) {
+  if (error) {
+    return <p className="error-message">{error}</p>;
+  }
 
+  return (
+    <>
+      <p className="deck-note">
+        All decks on the Tbot website are exclusive to Tbot and have permission
+        to be used and added from the deck creator. Permission from Tbone and
+        the original creators is required before reposting or adding the deck to
+        another database.
+        <br />
+        Showing {filteredDecks.length} of{" "}
+        {totalDecks !== null ? totalDecks : decks.length} legacy decks
+      </p>
+
+      {filteredDecks.length === 0 ? (
+        <p className="no-results">No legacy decks found.</p>
+      ) : (
+        <div className="deck-grid">
+          {filteredDecks.map((deck, index) => {
+            const deckKey = String(
+              deck.deckid ??
+                deck.deckID ??
+                deck.deckId ??
+                deck.id ??
+                `${deck.side}-${deck.hero}-${deck.name}-${index}`,
+            );
+
+            const isRandomSelection = randomSelection.deckKey === deckKey;
+
+            return (
+              <DeckCard
+                key={deckKey}
+                decklist={deck}
+                allCards={allCards}
+                legacy
+                userCollection={collectionCards}
+                collectionLoaded={isAuthenticated}
+                discordUser={isAuthenticated ? {} : null}
+                autoOpen={false}
+                randomOpenKey={isRandomSelection ? randomSelection.version : 0}
+                onRandomOpen={handleRandomDeckOpened}
+              />
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
 function LegacyDecksPage() {
   const initialDecks = readSessionCache(STORAGE_KEYS.decks, []);
   const initialDeckCount = readSessionCache(STORAGE_KEYS.deckCount, null);
@@ -178,16 +239,13 @@ function LegacyDecksPage() {
 
     const fetchLegacyDecks = async () => {
       try {
-        const response = await fetch(
-          `${API_BASE_URL}/tbotapp/legacy-decks/`,
-          {
-            method: "GET",
-            headers: {
-              Accept: "application/json",
-            },
-            signal: controller.signal,
+        const response = await fetch(`${API_BASE_URL}/tbotapp/legacy-decks/`, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
           },
-        );
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error(
@@ -720,54 +778,20 @@ function LegacyDecksPage() {
           )}
         </div>
 
-        {error ? (
-          <p className="error-message">{error}</p>
-        ) : (
-          <p className="results-count">
-            Showing {filteredDecks.length} of {totalDecks || decks.length}{" "}
-            legacy decks
-          </p>
-        )}
-
-        {!error && filteredDecks.length === 0 ? (
-          <p className="no-results">No legacy decks found.</p>
-        ) : (
-          !error && (
-            <div className="deck-grid">
-              {filteredDecks.map((deck, index) => {
-                const deckKey = String(
-                  deck.deckid ??
-                    deck.deckID ??
-                    deck.deckId ??
-                    deck.id ??
-                    `${deck.side}-${deck.hero}-${deck.name}-${index}`,
-                );
-
-                const isRandomSelection = randomSelection.deckKey === deckKey;
-
-                return (
-                  <DeckCard
-                    key={deckKey}
-                    decklist={deck}
-                    allCards={allCards}
-                    legacy
-                    userCollection={collectionCards}
-                    collectionLoaded={isAuthenticated}
-                    discordUser={isAuthenticated ? {} : null}
-                    autoOpen={false}
-                    randomOpenKey={
-                      isRandomSelection ? randomSelection.version : 0
-                    }
-                    onRandomOpen={handleRandomDeckOpened}
-                  />
-                );
-              })}
-            </div>
-          )
-        )}
+        <LegacyDeckResults
+          error={error}
+          filteredDecks={filteredDecks}
+          totalDecks={totalDecks}
+          decks={decks}
+          randomSelection={randomSelection}
+          allCards={allCards}
+          collectionCards={collectionCards}
+          isAuthenticated={isAuthenticated}
+          handleRandomDeckOpened={handleRandomDeckOpened}
+        />
       </main>
 
-      <Footer/>
+      <Footer />
     </div>
   );
 }

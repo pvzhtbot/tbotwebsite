@@ -927,7 +927,8 @@ function DeckbuilderDecks() {
         </div>
 
         <div className="user-decklists-results-bar">
-          <p className="results-count">
+              <p className="deck-note">
+            All decks on the Tbot website are exclusive to Tbot and have permission to be used and added from the deck creator. Permission from Tbone and the original creators is required before reposting or adding the deck to another database. <br/>
             Showing {filteredDecks.length} of {decks.length} decks
           </p>
         </div>

@@ -26,7 +26,7 @@ class Decklist(models.Model):
 
 
 class LegacyDecklist(models.Model):
-    deckid = models.IntegerField(primary_key=True)
+    deckid = models.AutoField(primary_key=True)
     side = models.CharField(max_length=50)
     hero = models.CharField(max_length=100)
     name = models.CharField(max_length=255)

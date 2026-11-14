@@ -468,8 +468,8 @@ function AdminDecklists() {
       const csrfToken = await ensureCsrfToken();
 
       const deleteUrl =
-        `${API_BASE_URL}/tbotapp/admin/decklists/` +
-        `${encodeURIComponent(deckId)}/`;
+  `${API_BASE_URL}/tbotapp/admin/decklists/` +
+  `${encodeURIComponent(deckId)}/delete/`;
 
       const response = await fetch(deleteUrl, {
         method: "DELETE",

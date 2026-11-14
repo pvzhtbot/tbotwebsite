@@ -167,9 +167,8 @@ export const getDeckIdentity = (deck) =>
 
 export const getTodayDate = () => {
   const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
 
-  return `${month}/${day}/${year}`;
+  return `${now.getMonth() + 1}/${now.getDate()}/${String(
+    now.getFullYear(),
+  ).slice(-2)}`;
 };

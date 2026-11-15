@@ -211,58 +211,11 @@ def deck_version_list(request, source, deck_id):
 
 
 
-def get_deck_version_access(request, source, deck_id):
-    if source == "user_deck":
-        discord_id = request.session.get("discord_id")
-
-        if discord_id:
-            owner_id = str(
-                getattr(settings, "DISCORD_OWNER_ID", "")
-            ).strip()
-
-            if not owner_id:
-                logger.error(DISCORD_OWNER_ERROR)
-
-                return None, Response(
-                    {"error": DISCORD_OWNER_ERROR},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                )
-
-            if str(discord_id) == owner_id:
-                deck_exists = UserDeck.objects.filter(
-                    id=deck_id,
-                ).exists()
-
-                if not deck_exists:
-                    return None, Response(
-                        {"error": DECK_ERROR},
-                        status=status.HTTP_404_NOT_FOUND,
-                    )
-
-                return None, None
-
-        profile, error = get_current_profile(request)
-
-        if error:
-            return None, error
-
-        deck_exists = UserDeck.objects.filter(
-            id=deck_id,
-            profile_id=profile.id,
-        ).exists()
-
-        if not deck_exists:
-            return None, Response(
-                {"error": DECK_ERROR},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        return profile, None
-
+def get_deck_version_owner_access(request):
     discord_id = request.session.get("discord_id")
 
     if not discord_id:
-        return None, Response(
+        return Response(
             {
                 "authenticated": False,
                 "error": AUTHENTICATION_ERROR,
@@ -277,16 +230,69 @@ def get_deck_version_access(request, source, deck_id):
     if not owner_id:
         logger.error(DISCORD_OWNER_ERROR)
 
-        return None, Response(
+        return Response(
             {"error": DISCORD_OWNER_ERROR},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
     if str(discord_id) != owner_id:
-        return None, Response(
+        return Response(
             {"error": OWNER_ERROR},
             status=status.HTTP_403_FORBIDDEN,
         )
+
+    return None
+
+
+def get_user_deck_version_access(request, deck_id):
+    discord_id = request.session.get("discord_id")
+    owner_id = str(
+        getattr(settings, "DISCORD_OWNER_ID", "")
+    ).strip()
+
+    if discord_id and owner_id and str(discord_id) == owner_id:
+        deck_exists = UserDeck.objects.filter(
+            id=deck_id,
+        ).exists()
+
+        if not deck_exists:
+            return None, Response(
+                {"error": DECK_ERROR},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return None, None
+
+    profile, error = get_current_profile(request)
+
+    if error:
+        return None, error
+
+    deck_exists = UserDeck.objects.filter(
+        id=deck_id,
+        profile_id=profile.id,
+    ).exists()
+
+    if not deck_exists:
+        return None, Response(
+            {"error": DECK_ERROR},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    return profile, None
+
+
+def get_deck_version_access(request, source, deck_id):
+    if source == "user_deck":
+        return get_user_deck_version_access(
+            request,
+            deck_id,
+        )
+
+    error = get_deck_version_owner_access(request)
+
+    if error:
+        return None, error
 
     return None, None
 
@@ -302,7 +308,11 @@ def save_deck_version(request, source, deck_id, profile, data):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if source == "user_deck" and deck.profile_id != profile.id:
+        if (
+    source == "user_deck"
+    and profile is not None
+    and deck.profile_id != profile.id
+):
             return Response(
                 {"error": DECK_ERROR},
                 status=status.HTTP_404_NOT_FOUND,
@@ -473,7 +483,11 @@ def restore_deck_version_data(source, deck_id, profile, version_id):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if source == "user_deck" and deck.profile_id != profile.id:
+        if (
+    source == "user_deck"
+    and profile is not None
+    and deck.profile_id != profile.id
+):
             return Response(
                 {"error": DECK_ERROR},
                 status=status.HTTP_404_NOT_FOUND,
@@ -655,7 +669,11 @@ def update_deck_version_record(
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if source == "user_deck" and deck.profile_id != profile.id:
+        if (
+    source == "user_deck"
+    and profile is not None
+    and deck.profile_id != profile.id
+):
             return None, Response(
                 {"error": DECK_ERROR},
                 status=status.HTTP_404_NOT_FOUND,
@@ -799,7 +817,11 @@ def delete_deck_version_record(source, deck_id, version_id, profile):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        if source == "user_deck" and deck.profile_id != profile.id:
+        if (
+    source == "user_deck"
+    and profile is not None
+    and deck.profile_id != profile.id
+):
             return Response(
                 {"error": DECK_ERROR},
                 status=status.HTTP_404_NOT_FOUND,

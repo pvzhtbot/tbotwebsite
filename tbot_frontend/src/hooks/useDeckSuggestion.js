@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE_URL, getCsrfToken } from "../utils/api";
+import { API_BASE_URL, ensureCsrfToken} from "../utils/api";
 
 export function useDeckSuggestion({
   showSuggestDeck,

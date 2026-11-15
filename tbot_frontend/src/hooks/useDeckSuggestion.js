@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE_URL } from "../utils/api";
+import { API_BASE_URL, getCsrfToken } from "../utils/api";
 
 export function useDeckSuggestion({
   showSuggestDeck,
@@ -180,6 +180,8 @@ export function useDeckSuggestion({
           payload.published_deckid = targetDeckId;
         }
 
+        const csrfToken = getCsrfToken();
+
         const response = await fetch(
           `${API_BASE_URL}/tbotapp/user-deck-suggestions/create/`,
           {
@@ -188,6 +190,7 @@ export function useDeckSuggestion({
             headers: {
               "Content-Type": "application/json",
               Accept: "application/json",
+              "X-CSRFToken": csrfToken,
             },
             body: JSON.stringify(payload),
           },

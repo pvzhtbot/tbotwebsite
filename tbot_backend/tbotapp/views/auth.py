@@ -12,6 +12,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import (
     ensure_csrf_cookie,
     get_token,
@@ -30,6 +31,7 @@ DISCORD_USER_URL = "https://discord.com/api/v10/users/@me"
 
 
 @require_GET
+@never_cache
 @ensure_csrf_cookie
 def csrf_token(request):
     return JsonResponse({

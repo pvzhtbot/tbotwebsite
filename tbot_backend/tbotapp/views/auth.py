@@ -12,10 +12,10 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.middleware.csrf import get_token
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import (
     ensure_csrf_cookie,
-    get_token,
 )
 
 from rest_framework.decorators import api_view

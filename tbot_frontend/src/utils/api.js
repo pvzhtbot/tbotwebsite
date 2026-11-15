@@ -38,6 +38,7 @@ export function getCsrfToken() {
     : null;
 }
 
+
 export async function ensureCsrfToken() {
   const response = await fetch(`${API_BASE_URL}/tbotapp/csrf/`, {
     method: "GET",
@@ -58,16 +59,13 @@ export async function ensureCsrfToken() {
     );
   }
 
-  const csrfToken = getCsrfToken();
-
-  if (!csrfToken) {
-    throw new Error(
-      "CSRF cookie is missing. Check cookie domain and SameSite settings.",
-    );
+  if (!data?.csrfToken) {
+    throw new Error("Django did not return a CSRF token.");
   }
 
-  return csrfToken;
+  return data.csrfToken;
 }
+
 
 export const getApiErrorMessage = async (response, fallback) => {
   let message = fallback;

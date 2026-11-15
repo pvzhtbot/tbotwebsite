@@ -180,7 +180,7 @@ export function useDeckSuggestion({
           payload.published_deckid = targetDeckId;
         }
 
-        const csrfToken = getCsrfToken();
+        const csrfToken = await ensureCsrfToken();
 
         const response = await fetch(
           `${API_BASE_URL}/tbotapp/user-deck-suggestions/create/`,

@@ -33,11 +33,9 @@ export function getCsrfToken() {
     .split("; ")
     .find((row) => row.startsWith("csrftoken="));
 
-  if (!cookie) {
-    return null;
-  }
-
-  return decodeURIComponent(cookie.substring("csrftoken=".length));
+  return cookie
+    ? decodeURIComponent(cookie.substring("csrftoken=".length))
+    : null;
 }
 
 export async function ensureCsrfToken() {
@@ -50,13 +48,7 @@ export async function ensureCsrfToken() {
     cache: "no-store",
   });
 
-  let data = null;
-
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
-  }
+  const data = await response.json().catch(() => null);
 
   if (!response.ok) {
     throw new Error(
@@ -66,10 +58,12 @@ export async function ensureCsrfToken() {
     );
   }
 
-  const csrfToken = data?.csrfToken;
+  const csrfToken = getCsrfToken();
 
   if (!csrfToken) {
-    throw new Error("Django did not return a CSRF token.");
+    throw new Error(
+      "CSRF cookie is missing. Check cookie domain and SameSite settings.",
+    );
   }
 
   return csrfToken;

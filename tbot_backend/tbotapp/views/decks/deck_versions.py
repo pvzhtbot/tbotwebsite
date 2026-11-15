@@ -210,8 +210,37 @@ def deck_version_list(request, source, deck_id):
 
 
 
+
 def get_deck_version_access(request, source, deck_id):
     if source == "user_deck":
+        discord_id = request.session.get("discord_id")
+
+        if discord_id:
+            owner_id = str(
+                getattr(settings, "DISCORD_OWNER_ID", "")
+            ).strip()
+
+            if not owner_id:
+                logger.error(DISCORD_OWNER_ERROR)
+
+                return None, Response(
+                    {"error": DISCORD_OWNER_ERROR},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
+
+            if str(discord_id) == owner_id:
+                deck_exists = UserDeck.objects.filter(
+                    id=deck_id,
+                ).exists()
+
+                if not deck_exists:
+                    return None, Response(
+                        {"error": DECK_ERROR},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+
+                return None, None
+
         profile, error = get_current_profile(request)
 
         if error:
@@ -260,6 +289,7 @@ def get_deck_version_access(request, source, deck_id):
         )
 
     return None, None
+
 
 
 def save_deck_version(request, source, deck_id, profile, data):

@@ -21,6 +21,10 @@ from ..helpers import (
     include_error_detail,
     save_deck_image, 
 )
+from ...utils.deck_versions import (
+    capture_deck_snapshot,
+    record_deck_version,
+) 
 
 logger = logging.getLogger(__name__)
 R2_IMAGE_ERROR = "R2 did not return an image URL."
@@ -487,6 +491,11 @@ def user_deck_update(request, deck_id):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
+        snapshot = capture_deck_snapshot(
+            deck,
+            "user_deck",
+        )
+
         update_data = request.data.copy()
         image_file = request.FILES.get("image_file")
 
@@ -510,6 +519,13 @@ def user_deck_update(request, deck_id):
 
         if error:
             return error
+
+        record_deck_version(
+            snapshot,
+            updated_deck,
+            "user_deck",
+            raise_errors=True,
+        )
 
         return Response(
             {

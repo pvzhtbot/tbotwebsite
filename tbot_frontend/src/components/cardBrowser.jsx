@@ -46,7 +46,13 @@ const hasValue = (value) => {
 
   return normalized !== "" && normalized.toUpperCase() !== "NULL";
 };
+const getUrlFilter = (key) => {
+  if (typeof window === "undefined") {
+    return [];
+  }
 
+  return new URLSearchParams(window.location.search).getAll(key);
+};
 const getCleanValue = (value) => {
   if (!hasValue(value)) {
     return "";
@@ -292,17 +298,34 @@ function CardBrowser({
   );
 
   const [selectedCard, setSelectedCard] = useState(null);
-  const [side, setSide] = useState("Plants");
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState([]);
-  const [classFilter, setClassFilter] = useState([]);
-  const [costFilter, setCostFilter] = useState([]);
-  const [attackFilter, setAttackFilter] = useState([]);
-  const [healthFilter, setHealthFilter] = useState([]);
-  const [keywordFilter, setKeywordFilter] = useState([]);
-  const [tribeFilter, setTribeFilter] = useState([]);
-  const [setFilter, setSetFilter] = useState([]);
-  const [rarityFilter, setRarityFilter] = useState([]);
+  const [side, setSide] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get("side");
+
+    return value === "Zombies" ? "Zombies" : "Plants";
+  });
+
+  const [search, setSearch] = useState(
+    () => new URLSearchParams(window.location.search).get("search") || "",
+  );
+
+  const [typeFilter, setTypeFilter] = useState(() => getUrlFilter("type"));
+  const [classFilter, setClassFilter] = useState(() => getUrlFilter("class"));
+  const [costFilter, setCostFilter] = useState(() => getUrlFilter("cost"));
+  const [attackFilter, setAttackFilter] = useState(() =>
+    getUrlFilter("attack"),
+  );
+  const [healthFilter, setHealthFilter] = useState(() =>
+    getUrlFilter("health"),
+  );
+  const [keywordFilter, setKeywordFilter] = useState(() =>
+    getUrlFilter("keyword"),
+  );
+  const [tribeFilter, setTribeFilter] = useState(() => getUrlFilter("tribe"));
+  const [setFilter, setSetFilter] = useState(() => getUrlFilter("set"));
+  const [rarityFilter, setRarityFilter] = useState(() =>
+    getUrlFilter("rarity"),
+  );
   const [error, setError] = useState("");
 
   const [showCollectionLayout, setShowCollectionLayout] =
@@ -382,40 +405,54 @@ function CardBrowser({
   );
 
   const openCardModal = useCallback(
-    (card) => {
-      if (!card) {
-        return;
-      }
+  (card) => {
+    if (!card) {
+      return;
+    }
 
-      const resolvedCard = resolveCanonicalCard(card);
+    const resolvedCard = resolveCanonicalCard(card);
 
-      if (!resolvedCard) {
-        return;
-      }
+    if (!resolvedCard) {
+      return;
+    }
 
-      const cardName = getCleanValue(resolvedCard.card_name);
+    const cardName = getCleanValue(resolvedCard.card_name);
 
-      if (!cardName) {
-        return;
-      }
+    if (!cardName) {
+      return;
+    }
 
-      setSelectedCard(resolvedCard);
+    setSelectedCard(resolvedCard);
 
-      const url = new URL(window.location.href);
+    const url = new URL(window.location.href);
 
-      url.searchParams.set("card", cardName);
+    [
+      "side",
+      "search",
+      "type",
+      "class",
+      "cost",
+      "attack",
+      "health",
+      "keyword",
+      "tribe",
+      "set",
+      "rarity",
+    ].forEach((key) => url.searchParams.delete(key));
 
-      window.history.pushState(
-        {
-          ...window.history.state,
-          card: cardName,
-        },
-        "",
-        url,
-      );
-    },
-    [resolveCanonicalCard],
-  );
+    url.searchParams.set("card", cardName.toLowerCase().replace(/\s+/g, "-"));
+
+    window.history.pushState(
+      {
+        ...window.history.state,
+        card: cardName,
+      },
+      "",
+      url,
+    );
+  },
+  [resolveCanonicalCard],
+);
 
   useEffect(() => {
     const cachedCount = getCardCountMemoryCache();
@@ -457,7 +494,69 @@ function CardBrowser({
       controller.abort();
     };
   }, []);
+const getFilterValue = (item) => {
+  if (item && typeof item === "object") {
+    return item.value ?? item.label ?? "";
+  }
 
+  return item;
+};
+
+useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+
+  const filters = {
+    side,
+    search,
+    type: typeFilter,
+    class: classFilter,
+    cost: costFilter,
+    attack: attackFilter,
+    health: healthFilter,
+    keyword: keywordFilter,
+    tribe: tribeFilter,
+    set: setFilter,
+    rarity: rarityFilter,
+  };
+
+  Object.entries(filters).forEach(([key, value]) => {
+    params.delete(key);
+
+    const values = Array.isArray(value) ? value : [value];
+
+    values.forEach((item) => {
+      const filterValue = getFilterValue(item);
+
+      if (
+        filterValue !== null &&
+        filterValue !== undefined &&
+        String(filterValue).trim() !== ""
+      ) {
+        params.append(key, String(filterValue));
+      }
+    });
+  });
+
+  const query = params.toString();
+
+  const newUrl = `${window.location.pathname}${
+    query ? `?${query}` : ""
+  }${window.location.hash}`;
+
+  window.history.replaceState(window.history.state, "", newUrl);
+}, [
+  side,
+  search,
+  typeFilter,
+  classFilter,
+  costFilter,
+  attackFilter,
+  healthFilter,
+  keywordFilter,
+  tribeFilter,
+  setFilter,
+  rarityFilter,
+]);
   useEffect(() => {
     if (userCollection) {
       return;

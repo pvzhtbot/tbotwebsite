@@ -319,31 +319,29 @@ useEffect(() => {
     }
   }, [randomOpenKey, onRandomOpen]);
 
-  const openModal = () => {
-    if (addMode) {
-      setOpen(true);
-      return;
-    }
-
+ const openModal = () => {
+  if (addMode) {
     setOpen(true);
-    setEditing(false);
+    return;
+  }
 
-    if (isAdmin || autoOpen || !deckKey) {
-      return;
-    }
+  setOpen(true);
+  setEditing(false);
 
-    const next = new URLSearchParams(searchParams);
+  if (isAdmin || autoOpen || !deckKey) {
+    return;
+  }
 
-    next.set("deck", shareDeckKey);
-    next.delete("version");
-    if (savedDeckTab) {
-      next.set("tab", "saved");
-    } else {
-      next.delete("tab");
-    }
+  const next = new URLSearchParams();
 
-    setSearchParams(next);
-  };
+  next.set("deck", shareDeckKey);
+
+  if (savedDeckTab) {
+    next.set("tab", "saved");
+  }
+
+  setSearchParams(next);
+};
 
 const closeModal = () => {
   if (editSavingLocal || editSaving) {

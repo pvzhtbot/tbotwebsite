@@ -87,24 +87,21 @@ function DiscordServers() {
       }
     };
 
-   const loadCount = async () => {
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/tbotapp/servers/count/`,
-      {
-        headers: { Accept: "application/json" },
-      },
-    );
+    const loadCount = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/servers/count/`, {
+          headers: { Accept: "application/json" },
+        });
 
-    const data = await response.json();
+        const data = await response.json();
 
-    if (response.ok && Number.isInteger(data.count)) {
-      setTotalServers(data.count);
-    }
-  } catch {
-    // Keep the server list usable if the count request fails.
-  }
-};
+        if (response.ok && Number.isInteger(data.count)) {
+          setTotalServers(data.count);
+        }
+      } catch {
+        // Keep the server list usable if the count request fails.
+      }
+    };
 
     void loadServers();
     void loadCount();
@@ -203,8 +200,8 @@ function DiscordServers() {
   return (
     <div className="discord-servers-page">
       <Seo
-        title="PvZ Heroes Discord Servers | Tbot"
-        description="Find PvZ Heroes (PVZH) Discord servers and communities. Explore Plants vs. Zombies Heroes servers for tournaments, deck building, strategy, and connecting with other players."
+        title="Discord Servers | Tbot"
+        description="Discover Plants vs. Zombies Heroes Discord servers on Tbot. Find communities for tournaments, deck building, strategy, and connecting with other players."
         canonical="/servers"
       />
 

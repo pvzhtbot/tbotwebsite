@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
@@ -631,8 +630,8 @@ function Users() {
   return (
     <div className="users-page">
       <Seo
-        title="PVZH Players & Community Profiles - PVZ Heroes | Tbot"
-        description="Browse public Plants vs. Zombies Heroes player profiles on Tbot. Discover the PVZH community, player profiles, bios, social connections, and shared PVZ Heroes decklists."
+        title="Community Profiles | Tbot"
+        description="Browse public Plants vs. Zombies Heroes player profiles on Tbot. Discover community members, player bios, social links, and shared decklists."
         canonical="/users"
       />
 
@@ -660,17 +659,18 @@ function Users() {
         </div>
 
         <div className="users-results-bar">
-         <p className="discord-servers-note">
-            All profiles shown below come from only public accounts. If you
-            want your profile to show up here, please edit your profile from
-            private to public under{" "}
+          <p className="discord-servers-note">
+            All profiles shown below come from only public accounts. If you want
+            your profile to show up here, please edit your profile from private
+            to public under{" "}
             <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
               Your Profile
             </Link>
-            .{" "}
-            <br />
+            . <br />
             Showing <strong>{filteredProfiles.length}</strong> of{" "}
-            <strong>{totalUsers !== null ? totalUsers : profiles.length}</strong>{" "}
+            <strong>
+              {totalUsers !== null ? totalUsers : profiles.length}
+            </strong>{" "}
             public users
           </p>
         </div>

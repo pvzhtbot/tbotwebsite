@@ -696,8 +696,8 @@ function DeckbuilderDecks() {
   return (
     <div className="deck-page">
       <Seo
-        title={`${displayName} Decklists - PVZH Decks | PVZ Heroes | Tbot`}
-        description={`Browse ${displayName}'s Plants vs. Zombies Heroes decklists on Tbot. Explore their PVZH and PVZ Heroes decks and deckbuilding history.`}
+        title={`${displayName}'s Decklists | Tbot`}
+        description={`Browse ${displayName}'s Plants vs. Zombies Heroes decklists on Tbot. Explore their decks, strategies, and deckbuilding history.`}
         canonical={`/deckbuilders/${encodeURIComponent(decodedDeckbuilderName)}/decks`}
       />
       <Navbar />
@@ -927,8 +927,11 @@ function DeckbuilderDecks() {
         </div>
 
         <div className="user-decklists-results-bar">
-              <p className="deck-note">
-            All decks on the Tbot website are exclusive to Tbot and have permission to be used and added from the deck creator. Permission from Tbone and the original creators is required before reposting or adding the deck to another database. <br/>
+          <p className="deck-note">
+            All decks on the Tbot website are exclusive to Tbot and have
+            permission to be used and added from the deck creator. Permission
+            from Tbone and the original creators is required before reposting or
+            adding the deck to another database. <br />
             Showing {filteredDecks.length} of {decks.length} decks
           </p>
         </div>

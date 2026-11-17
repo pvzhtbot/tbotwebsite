@@ -8,14 +8,6 @@ const NAVIGATION = [
       { label: "Site Updates", path: "/updates" },
       { label: "Terms of Service", path: "/termsofservice" },
       { label: "Privacy Policy", path: "/privacypolicy" },
-      {
-        label: "Report a Bug",
-        path: "/bugreport",
-      },
-      {
-        label: "Submit a Suggestion",
-        path: "/suggestions",
-      },
     ],
   },
   {
@@ -43,6 +35,20 @@ const NAVIGATION = [
       { label: "Card Info", path: "/cardinfo" },
       { label: "Hero Info", path: "/heroinfo" },
       { label: "Keep or Scrap", path: "/keeporscrap" },
+    ],
+  },
+  {
+    label: "Miscellaneous",
+    links: [
+      { label: "Deck Guidelines", path: "/deckguidelines" },
+      {
+        label: "Report a Bug",
+        path: "/bugreport",
+      },
+      {
+        label: "Submit a Suggestion",
+        path: "/suggestions",
+      },
     ],
   },
 ];

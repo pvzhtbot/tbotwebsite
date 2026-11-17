@@ -40,8 +40,8 @@ function HomePage() {
   return (
     <div className="home">
       <Seo
-        title="Tbot - Plants vs. Zombies Heroes Database, Decks & More"
-        description="Tbot is a Plants vs. Zombies Heroes community database featuring decks, cards, heroes, deck builders, guides, and more."
+        title="Homepage | Tbot"
+        description="Explore Tbot, a Plants vs. Zombies Heroes community platform featuring decklists, public decks, card and hero databases, deck builders, guides, and more."
         canonical="/"
       />
 
@@ -97,7 +97,7 @@ function HomePage() {
               <p>
                 Explore information on heroes and cards. Search cards by class,
                 cost, attack, health, keywords, tribes, set, and rarity, or look
-                up heroes, their classes, abilities, traits, and stats.
+                up heroes, their classes, and supowers
               </p>
               <div className="grave-links">
                 <Link to="/cardinfo">Search Cards </Link>
@@ -127,9 +127,7 @@ function HomePage() {
                 or are only a few cards away from completing.
               </p>
               <div className="grave-links">
-                <Link to="/dashboard/card-manager">
-                  Manage Your Collection 
-                </Link>
+                <Link to="/dashboard/card-manager">Manage Your Collection</Link>
               </div>
             </div>
           </div>
@@ -193,11 +191,11 @@ function HomePage() {
               <div className="grave-links">
                 {profileSlug ? (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    Manage Your Profile 
+                    Manage Your Profile
                   </Link>
                 ) : (
                   <Link to="/dashboard">
-                    Log in with Discord to Create Your Profile 
+                    Log in with Discord to Create Your Profile
                   </Link>
                 )}
               </div>
@@ -216,7 +214,7 @@ function HomePage() {
               <div className="grave-links">
                 {profileSlug ? (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    Manage Profile Visibility 
+                    Manage Profile Visibility
                   </Link>
                 ) : (
                   <Link to="/dashboard">Create Your Profile </Link>
@@ -230,12 +228,14 @@ function HomePage() {
               <h3>Suggest a Community Deck</h3>
               <p>
                 Found a great deck on the public decks page? Suggest it for
-                consideration in Tbot's community decklists.
+                consideration in Tbot's community decklists. Try to read deck
+                guidelines before submitting please.
               </p>
 
               <div className="grave-links">
-                <Link to="/publicdecks">Public Decks </Link>
-                <Link to="/decklists">Community Decklists </Link>
+                <Link to="/publicdecks">Public Decks</Link>
+                <Link to="/decklists">Community Decklists</Link>
+                <Link to="/deckguidelines">Deck Guidelines</Link>
               </div>
             </div>
           </div>
@@ -254,7 +254,7 @@ function HomePage() {
 
                 {profileSlug && (
                   <Link to={`/profile/${encodeURIComponent(profileSlug)}`}>
-                    View Your Profile 
+                    View Your Profile
                   </Link>
                 )}
               </div>
@@ -271,7 +271,7 @@ function HomePage() {
             <div className="grave-content">
               <h3>What is Tbot?</h3>
               <p>
-                Tbot is a Plants vs. Zombies Heroes website and Discord bot
+                Tbot is a Plants vs Zombies Heroes website and Discord bot
                 combining decklists, card and hero information, recommendations,
                 personal decks, and collection tools.
               </p>

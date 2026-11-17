@@ -32,6 +32,7 @@ import AdminBugReports from "./pages/admin/adminBugReports.jsx";
 import MyBugReports from "./pages/profile/myBugReports.jsx";
 import PublicDecks from "./pages/decks/publicDecks.jsx";
 import DiscordServers from "./pages/discordServers.jsx";
+import DeckGuidelines from "./pages/misc/deckGuidelines.jsx";
 
 export default function AppRoutes() {
   return (
@@ -88,7 +89,7 @@ export default function AppRoutes() {
       <Route path="/admin/legacy-decks/*" element={<AdminLegacyDecks />} />
       <Route path="/admin/suggestions" element={<AdminSuggestions />} />
       <Route path="/admin/user-decks" element={<AdminUserDecks />} />
-
+      <Route path="/deckguidelines" element={<DeckGuidelines />} />
       <Route
         path="*"
         element={

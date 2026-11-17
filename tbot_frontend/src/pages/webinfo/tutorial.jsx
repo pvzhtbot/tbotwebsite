@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
-
+import Seo from "../../components/seo.jsx";
 import Navbar from "../../components/navbar.jsx";
 
 import Footer from "../../components/footer.jsx";
@@ -311,6 +311,11 @@ function Tutorial() {
 
   return (
     <div className="tutorial-page">
+      <Seo
+        title="Tutorial | Tbot"
+        description="Learn how to use Tbot's Plants vs. Zombies Heroes website and Discord bot. Explore decklists, card information, deck submissions, profiles, and other features."
+        canonical="/tutorial"
+      />
       <Navbar />
 
       <main className="tutorial-main">

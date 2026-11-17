@@ -1,0 +1,174 @@
+.deck-guidelines-page {
+  width: min(100% - 32px, 1000px);
+  margin: 0 auto;
+  padding: 50px 0 70px;
+  color: #fff;
+}
+
+.deck-guidelines-header {
+  margin-bottom: 36px;
+  text-align: center;
+}
+
+.deck-guidelines-header h1 {
+  margin-bottom: 12px;
+  color: #8fe38b;
+  font-size: clamp(28px, 5vw, 42px);
+}
+
+.deck-guidelines-header p {
+  color: #b8c0c2;
+  font-size: 16px;
+}
+
+.deck-guidelines-section {
+  margin-bottom: 30px;
+  padding: 26px;
+  background: #101416;
+  border: 1px solid #293234;
+  border-radius: 12px;
+}
+
+.deck-guidelines-section h2 {
+  margin: 0 0 22px;
+  color: #8fe38b;
+  font-size: 23px;
+}
+
+.deck-guidelines-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-left: 24px;
+}
+
+.deck-guidelines-list li {
+  padding-left: 8px;
+}
+
+.deck-guidelines-list li::marker {
+  color: #8fe38b;
+  font-weight: 700;
+}
+
+.deck-guidelines-list h3,
+.deck-guidelines-category h3 {
+  margin: 0 0 9px;
+  color: #fff;
+  font-size: 18px;
+}
+
+.deck-guidelines-page p {
+  color: #c2cbcd;
+  line-height: 1.7;
+}
+
+.deck-guidelines-page a:not(.deck-guidelines-button) {
+  color: #8fe38b;
+  text-decoration: none;
+}
+
+.deck-guidelines-page a:not(.deck-guidelines-button):hover {
+  text-decoration: underline;
+}
+
+.deck-guidelines-page code {
+  padding: 3px 7px;
+  color: #8fe38b;
+  background: #20292a;
+  border-radius: 5px;
+}
+
+.deck-guidelines-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.deck-guidelines-category {
+  padding: 20px;
+  background: #181f21;
+  border: 1px solid #303b3d;
+  border-radius: 9px;
+}
+
+.deck-guidelines-category p {
+  margin-bottom: 0;
+}
+
+.deck-guidelines-actions {
+  padding: 32px 24px;
+  text-align: center;
+  background: #101416;
+  border: 1px solid #293234;
+  border-radius: 12px;
+}
+
+.deck-guidelines-actions h2 {
+  margin-top: 0;
+  color: #8fe38b;
+}
+
+.deck-guidelines-buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.deck-guidelines-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 22px;
+  color: #8fe38b;
+  border: 1px solid #8fe38b;
+  border-radius: 7px;
+  text-decoration: none;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.deck-guidelines-button:hover {
+  color: #101416;
+  background: #8fe38b;
+}
+
+.deck-guidelines-button.primary {
+  color: #101416;
+  background: #8fe38b;
+}
+
+.deck-guidelines-button.primary:hover {
+  background: #a7f0a2;
+}
+
+@media (max-width: 600px) {
+  .deck-guidelines-page {
+    padding-top: 30px;
+  }
+
+  .deck-guidelines-section {
+    padding: 20px 16px;
+  }
+
+  .deck-guidelines-categories {
+    grid-template-columns: 1fr;
+  }
+
+  .deck-guidelines-buttons {
+    flex-direction: column;
+  }
+
+  .deck-guidelines-button {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-guidelines-button {
+    transition: none;
+  }
+}

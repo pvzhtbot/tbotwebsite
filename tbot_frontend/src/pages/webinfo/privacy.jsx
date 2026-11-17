@@ -5,7 +5,7 @@ import Footer from "../../components/footer.jsx";
 
 const Privacy = () => {
   useEffect(() => {
-    document.title = "Privacy Policy";
+    document.title = "Privacy Policy | Tbot";
 
     return () => {
       document.title = "Tbot";

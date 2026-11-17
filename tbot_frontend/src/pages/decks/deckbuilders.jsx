@@ -574,8 +574,8 @@ function Deckbuilders() {
   return (
     <div className="users-page">
       <Seo
-        title="PVZH Deck Builders - PVZ Heroes Deck Builders | Tbot"
-        description="Browse PVZH deck builders on Tbot. Explore community deckbuilders and discover their Plants vs. Zombies Heroes decks."
+        title="Deck Builders | Tbot"
+        description="Explore community deck builders on Tbot and browse their Plants vs. Zombies Heroes decks and strategies."
         canonical="/deckbuilders"
       />
 

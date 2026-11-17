@@ -21,7 +21,7 @@ const SECTIONS = [
 
 function TermsOfService() {
   useEffect(() => {
-    document.title = "Terms of Service";
+    document.title = "Terms of Service | Tbot";
 
     return () => {
       document.title = "Tbot";

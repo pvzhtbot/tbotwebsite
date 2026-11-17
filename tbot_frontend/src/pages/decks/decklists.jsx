@@ -681,8 +681,8 @@ function DecklistsPage() {
   return (
     <div className="deck-page">
       <Seo
-        title="PVZH Decks - PVZ Heroes Decklists | Tbot"
-        description="Browse Plants vs. Zombies Heroes decks on Tbot. Find competitive, budget, ladder, meme, aggro, combo, control, midrange, and tempo PVZH decks."
+        title="PVZH Decklists | Tbot"
+        description="Browse Plants vs. Zombies Heroes decks on Tbot. Find competitive, budget, ladder, meme, aggro, combo, control, midrange, and tempo decks."
         canonical="/decklists"
       />
       <Navbar />
@@ -817,7 +817,10 @@ function DecklistsPage() {
           <p className="error-message">{error}</p>
         ) : (
           <p className="deck-note">
-            All decks on the Tbot website are exclusive to Tbot and have permission to be used and added from the deck creator. Permission from Tbone and the original creators is required before reposting or adding the deck to another database. <br/>
+            All decks on the Tbot website are exclusive to Tbot and have
+            permission to be used and added from the deck creator. Permission
+            from Tbone and the original creators is required before reposting or
+            adding the deck to another database. <br />
             Showing {filteredDecks.length} of{" "}
             {totalDecks !== null ? totalDecks : decks.length} decks
           </p>

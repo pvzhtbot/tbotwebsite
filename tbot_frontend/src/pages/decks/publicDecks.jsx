@@ -652,8 +652,8 @@ function PublicDecks() {
   return (
     <div className="deck-page">
       <Seo
-        title="Public PVZH Decks - PVZ Heroes User Decks | Tbot"
-        description="Browse public Plants vs. Zombies Heroes user decks on Tbot. Explore community-created PVZH decks, heroes, cards, categories, and archetypes."
+        title="Public Decks | Tbot"
+        description="Browse community-created Plants vs. Zombies Heroes decks on Tbot. Explore user-submitted decks by hero, card, category, and archetype."
         canonical="/publicdecks"
       />
 
@@ -794,10 +794,10 @@ function PublicDecks() {
             </Link>
             .
             <br />
-            All decks on the Tbot website are exclusive to Tbot and have
-            been added onto to public decks by their respective creators.
-            Permission from Tbone and the original creators is required before
-            reposting or adding these decks to another database.
+            All decks on the Tbot website are exclusive to Tbot and have been
+            added onto to public decks by their respective creators. Permission
+            from Tbone and the original creators is required before reposting or
+            adding these decks to another database.
             <br />
             Showing {filteredDecks.length} of {totalDecks} public decks
           </p>

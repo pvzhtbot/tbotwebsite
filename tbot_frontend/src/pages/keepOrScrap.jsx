@@ -452,7 +452,7 @@ function KeepOrScrap() {
           <div className="loading-status">
             <span>Loading Keep or Scrap data</span>
 
-           <strong>{loadingCountLabel}</strong>
+            <strong>{loadingCountLabel}</strong>
           </div>
         </div>
       </div>
@@ -462,8 +462,8 @@ function KeepOrScrap() {
   return (
     <div className="keep-or-scrap-page">
       <Seo
-        title="PVZH Keep or Scrap - PVZ Heroes Card Guide | Tbot"
-        description="Use Tbot's Plants vs. Zombies Heroes Keep or Scrap guide to learn which PVZH cards to keep, scrap, or craft based on their usefulness and value."
+        title="Keep or Scrap | Tbot"
+        description="Use Tbot's Plants vs. Zombies Heroes card guide to learn which cards to keep, scrap, or craft based on their usefulness and value."
         canonical="/keeporscrap"
       />
       <Navbar />
@@ -533,34 +533,34 @@ function KeepOrScrap() {
                 const firstEntry = group.entries[0];
 
                 return (
-                 <button
-  type="button"
-  className="kos-class-section"
-  key={group.name}
-  onClick={() => setSelectedGroup(group)}
->
-  <div className="kos-class-header">
-    <h2>{group.name}</h2>
-  </div>
+                  <button
+                    type="button"
+                    className="kos-class-section"
+                    key={group.name}
+                    onClick={() => setSelectedGroup(group)}
+                  >
+                    <div className="kos-class-header">
+                      <h2>{group.name}</h2>
+                    </div>
 
-  <div className="kos-class-preview">
-    <div className="kos-class-media">
-      {hasValue(firstEntry?.image) && (
-        <img src={firstEntry.image} alt={group.name} />
-      )}
-    </div>
+                    <div className="kos-class-preview">
+                      <div className="kos-class-media">
+                        {hasValue(firstEntry?.image) && (
+                          <img src={firstEntry.image} alt={group.name} />
+                        )}
+                      </div>
 
-    <div className="kos-class-content">
-      <ul className="kos-tier-list">
-        {group.entries.map((entry) => (
-          <li key={entry.tierid} className="kos-tier-item">
-            {renderBoldText(entry.reasoning)}
-          </li>
-        ))}
-      </ul>
-    </div>
-  </div>
-</button>
+                      <div className="kos-class-content">
+                        <ul className="kos-tier-list">
+                          {group.entries.map((entry) => (
+                            <li key={entry.tierid} className="kos-tier-item">
+                              {renderBoldText(entry.reasoning)}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </button>
                 );
               })
             )}
@@ -597,7 +597,7 @@ function KeepOrScrap() {
       </main>
 
       {selectedGroup && (
-    <div className="kos-modal-overlay">
+        <div className="kos-modal-overlay">
           <div className="kos-modal">
             <button
               type="button"

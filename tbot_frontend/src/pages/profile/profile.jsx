@@ -711,8 +711,8 @@ function Profile() {
   return (
     <div className="profile-page-wrapper">
       <Seo
-        title={`${profileName} - PVZH Player Profile | PVZ Heroes | Tbot`}
-        description={`View ${profileName}'s Plants vs. Zombies Heroes player profile on Tbot. Explore their PVZH and PVZ Heroes decklists, card collection, and profile.`}
+        title={`${profileName}'s Profile | Tbot`}
+        description={`View ${profileName}'s Plants vs. Zombies Heroes profile on Tbot. Explore their public decklists, card collection, and community activity.`}
         canonical={`/profile/${encodeURIComponent(canonicalSlug)}`}
         noindex={!profile.is_public}
       />

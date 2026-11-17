@@ -184,8 +184,8 @@ function SiteUpdates() {
   return (
     <div className="site-updates-page">
       <Seo
-        title="Tbot Site Updates - Plants vs. Zombies Heroes"
-        description="See the latest Tbot updates, improvements, bug fixes, and new features for the Plants vs. Zombies Heroes community."
+        title="Site Updates | Tbot"
+        description="See the latest Tbot updates, improvements, bug fixes, and new features for the Tbot website."
         canonical="/updates"
       />
 

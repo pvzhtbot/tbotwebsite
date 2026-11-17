@@ -71,9 +71,17 @@ export default function DeckGuidelines() {
               </p>
               <p>
                 Visit the <Link to="/publicdecks">public decks page</Link> or
-                your personal decks page. Open the deck modal by clicking on a deck,
-                then click Suggest Deck. Find the deck you want to update through
-                the <strong>Update Existing Deck</strong> tab.
+                your personal decks page. Open the deck modal by clicking on a
+                deck, then click Suggest Deck. Find the deck you want to update
+                through the <strong>Update Existing Deck</strong> tab.
+              </p>
+            </li>
+            <li>
+              <h3>Deck Suggestion Cooldown</h3>
+              <p>
+                You must wait 7 days between deck suggestions and deck update
+                submissions. This cooldown applies only to deck submissions and
+                updates, not general website suggestions or bug reports.
               </p>
             </li>
           </ol>
@@ -133,8 +141,10 @@ export default function DeckGuidelines() {
             Decks should be submitted through the{" "}
             <Link to="/publicdecks">public decks page</Link> or from your
             personal decks page. When submitting a new deck, make sure to
-            suggest it as a <strong>New Deck</strong> if you arent submitting an update to an existing deck. 
-            When decks are submitted they will be posted in the Tbot discord inside the deck-suggestions channel for Tbot Judges and the Tbot community to review.
+            suggest it as a <strong>New Deck</strong> if you arent submitting an
+            update to an existing deck. When decks are submitted they will be
+            posted in the Tbot discord inside the deck-suggestions channel for
+            Tbot Judges and the Tbot community to review.
           </p>
           <div className="deck-guidelines-buttons">
             <Link
@@ -158,8 +168,12 @@ export default function DeckGuidelines() {
             Submitted decks may be selected by Tbone for testing and gameplay
             showcases on the Tbot YouTube and Twitch channels. This provides an
             opportunity for decks to receive additional testing, exposure, and
-            feedback from the community. If the deck suggestion is in the ladder, meme, or budget category then Tbone will test the deck in the Ranked game mode, Competitive decks are tested against one of the Tbot Judges. 
-            After the testing is done Tbone will ask the Tbot Judges for feedback and send this feedback into the suggestion post before deciding to deny or add the deck to the tbot website.
+            feedback from the community. If the deck suggestion is in the
+            ladder, meme, or budget category then Tbone will test the deck in
+            the Ranked game mode, Competitive decks are tested against one of
+            the Tbot Judges. After the testing is done Tbone will ask the Tbot
+            Judges for feedback and send this feedback into the suggestion post
+            before deciding to deny or add the deck to the tbot website.
           </p>
 
           <div className="deck-guidelines-buttons">

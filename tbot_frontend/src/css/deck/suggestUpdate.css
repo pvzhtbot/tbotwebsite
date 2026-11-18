@@ -7,6 +7,7 @@
   justify-content: center;
   padding: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(0, 0, 0, 0.8);
 }
 
@@ -24,7 +25,20 @@
   border-radius: 12px;
   color: #fff;
 }
+.suggestion-dropdown.is-disabled .suggestion-dropdown-label::after {
+  content: " (Locked)";
+  color: #8fe38b;
+  font-size: 0.8em;
+  letter-spacing: normal;
+}
 
+.suggestion-dropdown.is-disabled .suggestion-dropdown-trigger {
+  border-color: #579653;
+  background: #172019;
+  color: #a9c9a7;
+  cursor: not-allowed;
+  opacity: 1;
+}
 .suggest-confirm-modal::backdrop {
   background: rgba(0, 0, 0, 0.75);
 }

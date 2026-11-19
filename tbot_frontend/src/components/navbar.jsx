@@ -189,6 +189,7 @@ function Navbar() {
             src="https://cdn.pvzhtbot.com/art/flowerr/doc_doom_swabbie_w_cake.webp"
             alt="Tbot"
             className="navbar-logo-image"
+            decoding="async"
           />
 
           <span className="navbar-logo-main">TBOT</span>

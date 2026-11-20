@@ -224,43 +224,43 @@ function DeckCard({
 
   const ownerName = getOwnerName(deck);
 
-useEffect(() => {
-  if (addMode) {
-    setOpen(true);
-    return;
-  }
+  useEffect(() => {
+    if (addMode) {
+      setOpen(true);
+      return;
+    }
 
-  if (!deckKey) {
-    setOpen(false);
-    setEditing(false);
-    return;
-  }
+    if (!deckKey) {
+      setOpen(false);
+      setEditing(false);
+      return;
+    }
 
-  if (isAdmin) {
-    return;
-  }
+    if (isAdmin) {
+      return;
+    }
 
-  const urlDeck = searchParams.get("deck");
+    const urlDeck = searchParams.get("deck");
 
-  if (isDeckUrlMatch(urlDeck)) {
-    setOpen(true);
-    setEditing(false);
-    return;
-  }
+    if (isDeckUrlMatch(urlDeck)) {
+      setOpen(true);
+      setEditing(false);
+      return;
+    }
 
-  if (!autoOpen && !randomOpen) {
-    setOpen(false);
-    setEditing(false);
-  }
-}, [
-  searchParams,
-  deckKey,
-  shareDeckKey,
-  addMode,
-  autoOpen,
-  randomOpen,
-  isAdmin,
-]);
+    if (!autoOpen && !randomOpen) {
+      setOpen(false);
+      setEditing(false);
+    }
+  }, [
+    searchParams,
+    deckKey,
+    shareDeckKey,
+    addMode,
+    autoOpen,
+    randomOpen,
+    isAdmin,
+  ]);
 
   useEffect(() => {
     setImgError(false);
@@ -319,77 +319,81 @@ useEffect(() => {
     }
   }, [randomOpenKey, onRandomOpen]);
 
- const openModal = () => {
-  if (addMode) {
+  const openModal = () => {
     setOpen(true);
-    return;
-  }
 
-  setOpen(true);
-  setEditing(false);
-
-  if (isAdmin || autoOpen || !deckKey) {
-    return;
-  }
-
-  const next = new URLSearchParams();
-
-  next.set("deck", shareDeckKey);
-
-  if (savedDeckTab) {
-    next.set("tab", "saved");
-  }
-
-  setSearchParams(next);
-};
-
-const closeModal = () => {
-  if (editSavingLocal || editSaving) {
-    return;
-  }
-
-  if (addMode) {
-    setOpen(false);
-
-    if (typeof onComplete === "function") {
-      onComplete(null);
+    if (addMode) {
+      return;
     }
 
-    return;
-  }
+    setEditing(false);
 
-  setOpen(false);
-  setEditing(false);
-  setEditImageFile(null);
-  setEditImagePreview("");
-  setEditImgError(false);
-  setRandomOpen(false);
+    if (isAdmin || autoOpen || !deckKey) {
+      return;
+    }
 
-  const currentDeck = searchParams.get("deck");
-  const currentVersion = searchParams.get("version");
+    const url = new URL(window.location.href);
+    const deckUrl = new URL(url.pathname, url.origin);
 
-  const shouldRemoveDeck =
-    !isAdmin &&
-    !autoOpen &&
-    currentDeck &&
-    isDeckUrlMatch(currentDeck);
+    deckUrl.searchParams.set("deck", shareDeckKey);
 
-  if (shouldRemoveDeck || currentVersion) {
-    const next = new URLSearchParams(searchParams);
+    if (savedDeckTab) {
+      deckUrl.searchParams.set("tab", "saved");
+    }
 
-    if (shouldRemoveDeck) {
-      next.delete("deck");
+    window.history.pushState(
+      {
+        ...window.history.state,
+        deck: shareDeckKey,
+      },
+      "",
+      deckUrl,
+    );
+  };
+  const closeModal = () => {
+    if (editSavingLocal || editSaving) {
+      return;
+    }
 
-      if (savedDeckTab) {
-        next.delete("tab");
+    if (addMode) {
+      setOpen(false);
+
+      if (typeof onComplete === "function") {
+        onComplete(null);
       }
+
+      return;
     }
 
-    next.delete("version");
+    setOpen(false);
+    setEditing(false);
+    setEditImageFile(null);
+    setEditImagePreview("");
+    setEditImgError(false);
+    setRandomOpen(false);
 
-    setSearchParams(next);
-  }
-};
+    const currentDeck = searchParams.get("deck");
+    const currentVersion = searchParams.get("version");
+
+    const shouldRemoveDeck =
+      !isAdmin && !autoOpen && currentDeck && isDeckUrlMatch(currentDeck);
+
+    if (shouldRemoveDeck || currentVersion) {
+      const next = new URLSearchParams(searchParams);
+
+      if (shouldRemoveDeck) {
+        next.delete("deck");
+
+        if (savedDeckTab) {
+          next.delete("tab");
+        }
+      }
+
+      next.delete("version");
+
+      setSearchParams(next);
+    }
+  };
   const handleVersionUrlChange = (versionNumber) => {
     const next = new URLSearchParams(searchParams);
 

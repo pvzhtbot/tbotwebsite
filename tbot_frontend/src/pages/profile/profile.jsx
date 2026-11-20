@@ -261,6 +261,7 @@ function Profile() {
       method: "GET",
       headers: { Accept: "application/json" },
       credentials: "include",
+      cache: "no-store",
       signal,
     });
 
@@ -277,6 +278,7 @@ function Profile() {
       method: "GET",
       headers: { Accept: "application/json" },
       credentials: "include",
+      cache: "no-store",
       signal,
     });
 
@@ -310,10 +312,9 @@ function Profile() {
           hasCachedData = true;
           applyCachedProfile(cached);
           setLoading(false);
-          return;
+        } else {
+          setLoading(true);
         }
-
-        setLoading(true);
 
         const encodedSlug = encodeURIComponent(profile_slug);
         const profileUrl = `${API_BASE_URL}/tbotapp/account/${encodedSlug}/`;

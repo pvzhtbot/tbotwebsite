@@ -15,7 +15,7 @@ function NavbarMobile({
       <div className="navbar-mobile-header">
         <Link to="/" className="navbar-logo" onClick={closeMenus}>
           <img
-            src="https://cdn.pvzhtbot.com/art/flowerr/doc_doom_swabbie_w_cake.webp"
+            src="https://cdn.pvzhtbot.com/art/flowerr/thanksgiving_swabbie.webp"
             alt="Tbot"
             className="navbar-logo-image"
           />

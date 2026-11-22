@@ -546,7 +546,7 @@ function CardBrowser({
           filterValue !== undefined &&
           String(filterValue).trim() !== ""
         ) {
-          params.append(key, String(filterValue));
+          params.append(key, String(filterValue).toLowerCase());
         }
       });
     });

@@ -67,6 +67,22 @@
   background: #15181b;
 }
 
+.card-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.card-section {
+  width: 100%;
+  min-width: 0;
+}
+
+.card-section .card-grid,
+.card-section .profile-collection-grid {
+  width: 100%;
+}
+
 .card-side-tabs button {
   flex: 1;
   min-height: 45px;

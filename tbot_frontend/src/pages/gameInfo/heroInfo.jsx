@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 
 import CardModal from "../../components/modals/cardModal.jsx";
@@ -7,7 +8,10 @@ import HeroCard from "../../components/heroInfo/heroCard.jsx";
 import HeroLoading from "../../components/heroInfo/heroLoading.jsx";
 import { API_BASE_URL } from "../../utils/api.js";
 import { CARD_CACHE_KEY } from "../../utils/cardInfo/cardCache.js";
-import { getRarityName } from "../../utils/cardInfo/dataUtils.js";
+import {
+  getRarityName,
+  getClassNames,
+} from "../../utils/cardInfo/dataUtils.js";
 import { normalizeText } from "../../utils/cardInfo/textUtils.js";
 import { HERO_CACHE_KEY } from "../../utils/heroInfo/heroConfig.js";
 import Seo from "../../components/seo.jsx";
@@ -22,6 +26,7 @@ import { getSuperpowerCards } from "../../utils/heroInfo/superpowerUtils.js";
 import "../../css/cardInfo.css";
 import "../../css/navbar.css";
 import "../../css/loading.css";
+
 async function fetchJson(url, signal, label) {
   const response = await fetch(url, { signal });
 
@@ -53,32 +58,83 @@ function saveCache(key, data) {
     }),
   );
 }
+
 function isAbortError(err) {
   return err.name === "AbortError";
 }
 
+function matchesHeroSearch(hero, allCards, query) {
+  if (!hero || !query) {
+    return false;
+  }
+
+  const normalizedQuery = normalizeText(query);
+
+  const heroName = normalizeText(hero.card_name);
+  const heroTitle = normalizeText(hero.title);
+
+  const aliases = String(hero.aliases ?? "")
+    .split(/[,|;]/)
+    .map((alias) => normalizeText(alias))
+    .filter(Boolean);
+
+  if (
+    heroName.includes(normalizedQuery) ||
+    heroTitle.includes(normalizedQuery) ||
+    aliases.some((alias) => alias.includes(normalizedQuery))
+  ) {
+    return true;
+  }
+
+  const classes = getClassNames(hero.card_type);
+
+  if (
+    classes.some((className) =>
+      normalizeText(className).includes(normalizedQuery),
+    )
+  ) {
+    return true;
+  }
+
+  const superpowers = getSuperpowerCards(hero, allCards);
+
+  return superpowers.some((superpower) => {
+    const name = normalizeText(superpower.card_name);
+    const title = normalizeText(superpower.title);
+
+    const superpowerAliases = String(superpower.aliases ?? "")
+      .split(/[,|;]/)
+      .map((alias) => normalizeText(alias))
+      .filter(Boolean);
+
+    return (
+      name.includes(normalizedQuery) ||
+      title.includes(normalizedQuery) ||
+      superpowerAliases.some((alias) => alias.includes(normalizedQuery))
+    );
+  });
+}
+
 function HeroInfo() {
   const initialHeroCache = getCachedData(HERO_CACHE_KEY);
-
   const initialCardCache = getCachedData(CARD_CACHE_KEY);
 
   const [cards, setCards] = useState(initialHeroCache?.results || []);
-
   const [allCards, setAllCards] = useState(initialCardCache?.results || []);
 
-  const [side, setSide] = useState("Plants");
+  const [side, setSide] = useState("All");
+  const [search, setSearch] = useState("");
 
   const [selectedCard, setSelectedCard] = useState(null);
-
   const [selectedIsHero, setSelectedIsHero] = useState(false);
 
   const [loading, setLoading] = useState(!initialHeroCache?.results?.length);
-
   const [error, setError] = useState("");
 
   const [totalHeroes, setTotalHeroes] = useState(
     Number(initialHeroCache?.count) || initialHeroCache?.results?.length || 0,
   );
+
   function applyHeroData(heroData) {
     if (!heroData) return;
 
@@ -109,6 +165,7 @@ function HeroInfo() {
       results: cardResults,
     });
   }
+
   const openCardModal = (card, isHero = false) => {
     if (!card) {
       return;
@@ -226,7 +283,6 @@ function HeroInfo() {
     }
 
     const params = new URLSearchParams(window.location.search);
-
     const cardName = params.get("card");
 
     if (!cardName) {
@@ -239,19 +295,32 @@ function HeroInfo() {
       return;
     }
 
-    const normalizedSide = normalizeText(foundCard.side);
-
-    if (normalizedSide === "zombie" || normalizedSide === "zombies") {
-      setSide("Zombies");
-    } else {
-      setSide("Plants");
-    }
-
     setSelectedCard(foundCard);
     setSelectedIsHero(true);
   }, [cards]);
 
-  const heroes = useMemo(() => getSideHeroes(cards, side), [cards, side]);
+  const heroes = useMemo(() => {
+    if (side === "All") {
+      return [
+        ...getSideHeroes(cards, "Plants"),
+        ...getSideHeroes(cards, "Zombies"),
+      ];
+    }
+
+    return getSideHeroes(cards, side);
+  }, [cards, side]);
+
+  const filteredHeroes = useMemo(() => {
+    const normalizedSearch = search.trim();
+
+    if (!normalizedSearch) {
+      return heroes;
+    }
+
+    return heroes.filter((hero) =>
+      matchesHeroSearch(hero, allCards, normalizedSearch),
+    );
+  }, [heroes, allCards, search]);
 
   const handleHeroOpen = (card) => {
     openCardModal(card, true);
@@ -272,44 +341,75 @@ function HeroInfo() {
         description="Browse the Plants vs. Zombies Heroes database on Tbot. Explore Plant and Zombie heroes, their superpowers, abilities, rarities, and related cards."
         canonical="/heroinfo"
       />
+
       <Navbar />
 
       <div className="card-information-page">
         <h1>PVZ Heroes Hero Database</h1>
 
-        <div className="card-side-tabs">
-          <button
-            type="button"
-            className={side === "Plants" ? "active" : ""}
-            onClick={() => setSide("Plants")}
-          >
-            Plants
-          </button>
+        <div className="card-browser">
+          <div className="card-side-tabs">
+            <button
+              type="button"
+              className={side === "All" ? "active" : ""}
+              onClick={() => setSide("All")}
+            >
+              All
+            </button>
 
-          <button
-            type="button"
-            className={side === "Zombies" ? "active" : ""}
-            onClick={() => setSide("Zombies")}
-          >
-            Zombies
-          </button>
+            <button
+              type="button"
+              className={side === "Plants" ? "active" : ""}
+              onClick={() => setSide("Plants")}
+            >
+              Plants
+            </button>
+
+            <button
+              type="button"
+              className={side === "Zombies" ? "active" : ""}
+              onClick={() => setSide("Zombies")}
+            >
+              Zombies
+            </button>
+          </div>
+
+          <div className="card-search-container">
+            <input
+              className="card-search"
+              placeholder="Search heroes, superpowers, classes..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+
+          <div className="card-filters-actions">
+            <button
+              type="button"
+              className="clear-card-filter-btn"
+              onClick={() => setSearch("")}
+            >
+              Clear
+            </button>
+          </div>
         </div>
 
         {error && <p className="error-message">{error}</p>}
 
         {!error && (
           <>
-            <h2>Heroes</h2>
-
             <p className="card-results-count">
-              Showing {heroes.length} {side} heroes
+              Showing {filteredHeroes.length}{" "}
+              {side === "All" ? "" : `${side} `}heroes
             </p>
 
-            {heroes.length === 0 ? (
-              <p className="no-card-results">No {side} heroes found.</p>
+            {filteredHeroes.length === 0 ? (
+              <p className="no-card-results">
+                No {side === "All" ? "" : `${side} `}heroes found.
+              </p>
             ) : (
               <div className="card-grid">
-                {heroes.map((hero) => (
+                {filteredHeroes.map((hero) => (
                   <HeroCard
                     key={hero.cardid}
                     hero={hero}
@@ -339,7 +439,6 @@ function HeroInfo() {
                 setSelectedIsHero(false);
 
                 const url = new URL(window.location.href);
-
                 url.searchParams.delete("card");
 
                 window.history.replaceState({}, "", url);
@@ -349,7 +448,9 @@ function HeroInfo() {
         )}
       </div>
 
-      <Footer credits="Special thanks to The_Cute_Chick, otherwise known as TCC, for uploading all of the hero images and transcribing most of the initial hero information used here." />
+      <Footer
+        credits="Special thanks to The_Cute_Chick, otherwise known as TCC, for uploading all of the hero images and transcribing most of the initial hero information used here."
+      />
     </>
   );
 }

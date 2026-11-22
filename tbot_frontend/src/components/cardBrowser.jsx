@@ -46,6 +46,7 @@ const hasValue = (value) => {
 
   return normalized !== "" && normalized.toUpperCase() !== "NULL";
 };
+
 const getUrlFilter = (key) => {
   if (typeof window === "undefined") {
     return [];
@@ -53,6 +54,7 @@ const getUrlFilter = (key) => {
 
   return new URLSearchParams(window.location.search).getAll(key);
 };
+
 const getCleanValue = (value) => {
   if (!hasValue(value)) {
     return "";
@@ -279,6 +281,12 @@ const getCollectionQuantity = (card) => {
   return Number.isFinite(quantity) ? Math.max(0, quantity) : 0;
 };
 
+const isSuperpowerCard = (card) => {
+  return getCardTypes(card).some((type) =>
+    normalizeText(type).includes("superpower"),
+  );
+};
+
 function CardBrowser({
   cards: providedCards = [],
   userCollection = false,
@@ -298,11 +306,12 @@ function CardBrowser({
   );
 
   const [selectedCard, setSelectedCard] = useState(null);
+
   const [side, setSide] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const value = params.get("side");
 
-    return value === "Zombies" ? "Zombies" : "Plants";
+    return ["All", "Plants", "Zombies"].includes(value) ? value : "All";
   });
 
   const [search, setSearch] = useState(
@@ -405,54 +414,54 @@ function CardBrowser({
   );
 
   const openCardModal = useCallback(
-  (card) => {
-    if (!card) {
-      return;
-    }
+    (card) => {
+      if (!card) {
+        return;
+      }
 
-    const resolvedCard = resolveCanonicalCard(card);
+      const resolvedCard = resolveCanonicalCard(card);
 
-    if (!resolvedCard) {
-      return;
-    }
+      if (!resolvedCard) {
+        return;
+      }
 
-    const cardName = getCleanValue(resolvedCard.card_name);
+      const cardName = getCleanValue(resolvedCard.card_name);
 
-    if (!cardName) {
-      return;
-    }
+      if (!cardName) {
+        return;
+      }
 
-    setSelectedCard(resolvedCard);
+      setSelectedCard(resolvedCard);
 
-    const url = new URL(window.location.href);
+      const url = new URL(window.location.href);
 
-    [
-      "side",
-      "search",
-      "type",
-      "class",
-      "cost",
-      "attack",
-      "health",
-      "keyword",
-      "tribe",
-      "set",
-      "rarity",
-    ].forEach((key) => url.searchParams.delete(key));
+      [
+        "side",
+        "search",
+        "type",
+        "class",
+        "cost",
+        "attack",
+        "health",
+        "keyword",
+        "tribe",
+        "set",
+        "rarity",
+      ].forEach((key) => url.searchParams.delete(key));
 
-    url.searchParams.set("card", cardName.toLowerCase().replace(/\s+/g, "-"));
+      url.searchParams.set("card", cardName.toLowerCase().replace(/\s+/g, "-"));
 
-    window.history.pushState(
-      {
-        ...window.history.state,
-        card: cardName,
-      },
-      "",
-      url,
-    );
-  },
-  [resolveCanonicalCard],
-);
+      window.history.pushState(
+        {
+          ...window.history.state,
+          card: cardName,
+        },
+        "",
+        url,
+      );
+    },
+    [resolveCanonicalCard],
+  );
 
   useEffect(() => {
     const cachedCount = getCardCountMemoryCache();
@@ -494,69 +503,75 @@ function CardBrowser({
       controller.abort();
     };
   }, []);
-const getFilterValue = (item) => {
-  if (item && typeof item === "object") {
-    return item.value ?? item.label ?? "";
-  }
 
-  return item;
-};
+  const getFilterValue = (item) => {
+    if (item && typeof item === "object") {
+      return item.value ?? item.label ?? "";
+    }
 
-useEffect(() => {
-  const params = new URLSearchParams(window.location.search);
-
-  const filters = {
-    side,
-    search,
-    type: typeFilter,
-    class: classFilter,
-    cost: costFilter,
-    attack: attackFilter,
-    health: healthFilter,
-    keyword: keywordFilter,
-    tribe: tribeFilter,
-    set: setFilter,
-    rarity: rarityFilter,
+    return item;
   };
 
-  Object.entries(filters).forEach(([key, value]) => {
-    params.delete(key);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
 
-    const values = Array.isArray(value) ? value : [value];
+    const filters = {
+      side,
+      search,
+      type: typeFilter,
+      class: classFilter,
+      cost: costFilter,
+      attack: attackFilter,
+      health: healthFilter,
+      keyword: keywordFilter,
+      tribe: tribeFilter,
+      set: setFilter,
+      rarity: rarityFilter,
+    };
 
-    values.forEach((item) => {
-      const filterValue = getFilterValue(item);
+    Object.entries(filters).forEach(([key, value]) => {
+      params.delete(key);
 
-      if (
-        filterValue !== null &&
-        filterValue !== undefined &&
-        String(filterValue).trim() !== ""
-      ) {
-        params.append(key, String(filterValue));
+      if (key === "side" && value === "All") {
+        return;
       }
+
+      const values = Array.isArray(value) ? value : [value];
+
+      values.forEach((item) => {
+        const filterValue = getFilterValue(item);
+
+        if (
+          filterValue !== null &&
+          filterValue !== undefined &&
+          String(filterValue).trim() !== ""
+        ) {
+          params.append(key, String(filterValue));
+        }
+      });
     });
-  });
 
-  const query = params.toString();
+    const query = params.toString();
 
-  const newUrl = `${window.location.pathname}${
-    query ? `?${query}` : ""
-  }${window.location.hash}`;
+    const newUrl = `${window.location.pathname}${
+      query ? `?${query}` : ""
+    }${window.location.hash}`;
 
-  window.history.replaceState(window.history.state, "", newUrl);
-}, [
-  side,
-  search,
-  typeFilter,
-  classFilter,
-  costFilter,
-  attackFilter,
-  healthFilter,
-  keywordFilter,
-  tribeFilter,
-  setFilter,
-  rarityFilter,
-]);
+    window.history.replaceState(window.history.state, "", newUrl);
+  }, [
+    side,
+    search,
+    typeFilter,
+    classFilter,
+    costFilter,
+    attackFilter,
+    healthFilter,
+    keywordFilter,
+    tribeFilter,
+    setFilter,
+    rarityFilter,
+  ]);
+
   useEffect(() => {
     if (userCollection) {
       return;
@@ -668,7 +683,7 @@ useEffect(() => {
 
   const normalCards = useMemo(() => {
     return cards.filter((card) => {
-      if (!getSideMatches(card?.side, side)) {
+      if (side !== "All" && !getSideMatches(card?.side, side)) {
         return false;
       }
 
@@ -690,7 +705,8 @@ useEffect(() => {
 
   const costOptions = filterData.costs.map((value) => ({
     value,
-    label: renderFilterLabel(`${value}`, side, "cost"),
+    label:
+      side === "All" ? `${value} Cost` : renderFilterLabel(`${value}`, side, "cost"),
   }));
 
   const attackOptions = filterData.attacks.map((value) => ({
@@ -752,6 +768,23 @@ useEffect(() => {
     rarityFilter,
   ]);
 
+  const cardSections = useMemo(() => {
+    const plantCards = filteredCards.filter((card) =>
+      getSideMatches(card?.side, "Plants"),
+    );
+
+    const zombieCards = filteredCards.filter((card) =>
+      getSideMatches(card?.side, "Zombies"),
+    );
+
+    return [
+      ...plantCards.filter(isSuperpowerCard),
+      ...zombieCards.filter(isSuperpowerCard),
+      ...plantCards.filter((card) => !isSuperpowerCard(card)),
+      ...zombieCards.filter((card) => !isSuperpowerCard(card)),
+    ];
+  }, [filteredCards]);
+
   const clearFilters = useCallback(() => {
     setSearch("");
     setTypeFilter([]);
@@ -783,6 +816,68 @@ useEffect(() => {
 
     setSelectedCard(null);
   }, []);
+
+  const renderCollectionGrid = (cardsToRender) => (
+    <div className="profile-collection-grid">
+      {cardsToRender.map((card) => {
+        const quantity = getCollectionQuantity(card);
+
+        return (
+          <button
+            type="button"
+            className="profile-collection-card"
+            data-rarity={getRarityName(card.set_rarity)}
+            key={card.collection_id ?? card.cardid ?? card.card_name}
+            onClick={() => openCardModal(card)}
+            aria-label={`View ${card.card_name}`}
+          >
+            {card.thumbnail ? (
+              <img
+                src={card.thumbnail}
+                alt={card.card_name}
+                className="profile-collection-card-image"
+              />
+            ) : (
+              <div className="profile-collection-card-missing">
+                {card.card_name}
+              </div>
+            )}
+
+            <span className="profile-collection-quantity">x{quantity}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderCardGrid = (cardsToRender) => (
+    <div className="card-grid">
+      {cardsToRender.map((card) => (
+        <GridItem
+          key={card.cardid}
+          card={card}
+          userCollection={userCollection}
+          onOpen={openCardModal}
+        />
+      ))}
+    </div>
+  );
+
+  const renderCards = () => {
+    if (side === "All") {
+      if (showCollectionLayout) {
+        return renderCollectionGrid(cardSections);
+      }
+
+      return renderCardGrid(cardSections);
+    }
+
+    if (showCollectionLayout) {
+      return renderCollectionGrid(filteredCards);
+    }
+
+    return renderCardGrid(filteredCards);
+  };
 
   if (loading) {
     return <Loading totalCards={totalCards} />;
@@ -821,6 +916,7 @@ useEffect(() => {
           </button>
         </div>
       )}
+
       {!userCollection && (
         <img
           className="info-banner"
@@ -828,6 +924,7 @@ useEffect(() => {
           alt="Info Banner"
         />
       )}
+
       <Filters
         side={side}
         changeSide={changeSide}
@@ -867,59 +964,18 @@ useEffect(() => {
 
       {!error && (
         <p className="card-results-count">
-          Showing {filteredCards.length} {side} cards
+          Showing {filteredCards.length}{" "}
+          {side === "All" ? "cards" : `${side} cards`}
         </p>
       )}
 
       {!error && filteredCards.length === 0 && (
-        <p className="no-card-results">No {side} cards found.</p>
+        <p className="no-card-results">
+          No {side === "All" ? "" : `${side} `}cards found.
+        </p>
       )}
 
-      {!error &&
-        filteredCards.length > 0 &&
-        (showCollectionLayout ? (
-          <div className="profile-collection-grid">
-            {filteredCards.map((card) => {
-              const quantity = getCollectionQuantity(card);
-              return (
-                <button
-                  type="button"
-                  className="profile-collection-card"
-                  data-rarity={getRarityName(card.set_rarity)}
-                  key={card.collection_id ?? card.cardid ?? card.card_name}
-                  onClick={() => openCardModal(card)}
-                  aria-label={`View ${card.card_name}`}
-                >
-                  {card.thumbnail ? (
-                    <img
-                      src={card.thumbnail}
-                      alt={card.card_name}
-                      className="profile-collection-card-image"
-                    />
-                  ) : (
-                    <div className="profile-collection-card-missing">
-                      {card.card_name}
-                    </div>
-                  )}
-                  <span className="profile-collection-quantity">
-                    x{quantity}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="card-grid">
-            {filteredCards.map((card) => (
-              <GridItem
-                key={card.cardid}
-                card={card}
-                userCollection={userCollection}
-                onOpen={openCardModal}
-              />
-            ))}
-          </div>
-        ))}
+      {!error && filteredCards.length > 0 && renderCards()}
 
       {selectedCard && (
         <CardModal

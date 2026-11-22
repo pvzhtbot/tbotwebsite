@@ -1,3 +1,4 @@
+
 import Select from "react-select";
 
 import { selectStyles } from "../../utils/cardInfo/selectStyles.js";
@@ -39,6 +40,14 @@ function Filters({
   return (
     <div className="card-browser">
       <div className="card-side-tabs">
+        <button
+          type="button"
+          className={side === "All" ? "active" : ""}
+          onClick={() => changeSide("All")}
+        >
+          All
+        </button>
+
         <button
           type="button"
           className={side === "Plants" ? "active" : ""}

@@ -98,14 +98,20 @@ const getInitialCards = (providedCards, userCollection) => {
   return [];
 };
 
+
 const findCardByQuery = (cards, cardQuery) => {
   if (!hasValue(cardQuery) || !Array.isArray(cards)) {
     return null;
   }
 
-  const normalizedQuery = normalizeText(
-    decodeURIComponent(String(cardQuery)).replace(/-/g, " "),
-  );
+  const normalizeSlug = (value) =>
+    String(value ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+  const normalizedQuery = normalizeSlug(cardQuery);
 
   return (
     cards.find((card) => {
@@ -113,18 +119,14 @@ const findCardByQuery = (cards, cardQuery) => {
         return false;
       }
 
-      const cardName = normalizeText(card.card_name);
-      const title = normalizeText(card.title);
+      const names = [
+        card.card_name,
+        card.title,
+        ...String(card.aliases ?? "").split(/[,|;]/),
+      ];
 
-      const aliases = String(card.aliases ?? "")
-        .split(/[,|;]/)
-        .map((alias) => normalizeText(alias))
-        .filter(Boolean);
-
-      return (
-        cardName === normalizedQuery ||
-        title === normalizedQuery ||
-        aliases.includes(normalizedQuery)
+      return names.some(
+        (name) => hasValue(name) && normalizeSlug(name) === normalizedQuery,
       );
     }) || null
   );

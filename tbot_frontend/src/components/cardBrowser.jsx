@@ -103,7 +103,9 @@ const findCardByQuery = (cards, cardQuery) => {
     return null;
   }
 
-  const normalizedQuery = normalizeText(cardQuery);
+  const normalizedQuery = normalizeText(
+    decodeURIComponent(String(cardQuery)).replace(/-/g, " "),
+  );
 
   return (
     cards.find((card) => {
@@ -807,16 +809,20 @@ function CardBrowser({
   );
 
   const closeCardModal = useCallback(() => {
-    const params = new URLSearchParams(window.location.search);
+  const url = new URL(window.location.href);
+  url.searchParams.delete("card");
 
-    if (params.has("card")) {
-      window.history.back();
-      return;
-    }
+  window.history.replaceState(
+    {
+      ...window.history.state,
+      card: null,
+    },
+    "",
+    url,
+  );
 
-    setSelectedCard(null);
-  }, []);
-
+  setSelectedCard(null);
+}, []);
   const renderCollectionGrid = (cardsToRender) => (
     <div className="profile-collection-grid">
       {cardsToRender.map((card) => {

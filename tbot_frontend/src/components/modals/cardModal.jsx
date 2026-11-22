@@ -273,22 +273,25 @@ function CardModal({
   }, [close]);
 
   const handleShare = async () => {
-    const url = new URL(window.location.href);
+  const url = new URL(window.location.href);
 
-    if (card?.card_name) {
-      url.searchParams.set("card", card.card_name);
-    }
+  if (card?.card_name) {
+    url.searchParams.set(
+      "card",
+      card.card_name.trim().toLowerCase().replace(/\s+/g, "-"),
+    );
+  }
 
-    try {
-      await navigator.clipboard.writeText(url.toString());
+  try {
+    await navigator.clipboard.writeText(url.toString());
 
-      setCopied(true);
+    setCopied(true);
 
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error("Failed to copy card link", err);
-    }
-  };
+    window.setTimeout(() => setCopied(false), 2000);
+  } catch (err) {
+    console.error("Failed to copy card link", err);
+  }
+};
 
   const getEmojiIcon = (emoji) => {
     const match = /^<:([^:>]+):\d+>$/.exec(String(emoji || ""));

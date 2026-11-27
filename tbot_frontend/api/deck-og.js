@@ -702,10 +702,11 @@ async function resolveSharedDeckMetadata(pathname, query) {
   return data ? deckToOg(data.deck || null) : null;
 }
 
-async function resolvePublicDeckMetadata(query) {
-  const deckKey = query.deck;
 
-  if (!deckKey) return getStaticMetadata("/publicdecks");
+async function resolvePublicDeckMetadata(query, fallbackPath = "/publicdecks") {
+  const deckKey = getQueryValue(query.deck);
+
+  if (!deckKey) return getStaticMetadata(fallbackPath);
 
   const data = await fetchJson(`${API}/tbotapp/community-decks/`);
   const candidates = [data, data?.decks, data?.results];
@@ -717,14 +718,15 @@ async function resolvePublicDeckMetadata(query) {
       return resolveDeckVersionMetadata(
         deck,
         "user_deck",
-        query.version,
+        getQueryValue(query.version),
       );
     }
   }
 
   console.error("Public deck not found for OG metadata:", deckKey);
-  return getStaticMetadata("/publicdecks");
+  return getStaticMetadata(fallbackPath);
 }
+
 async function resolveDeckListMetadata(pathname, query) {
   const deckKey = query.deck;
 
@@ -785,6 +787,7 @@ async function resolveCardMetadata(query) {
   return cardToOg(findCardInList(data, query.card));
 }
 
+
 async function resolveMetadata(pathname, query) {
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
     return resolveProfileMetadata(pathname, query);
@@ -792,6 +795,10 @@ async function resolveMetadata(pathname, query) {
 
   if (pathname === "/deck" || pathname.startsWith("/deck/")) {
     return resolveSharedDeckMetadata(pathname, query);
+  }
+
+  if (pathname === "/" && query.deck) {
+    return resolvePublicDeckMetadata(query, "/");
   }
 
   if (pathname === "/publicdecks") {
@@ -817,17 +824,6 @@ async function resolveMetadata(pathname, query) {
   return getStaticMetadata(pathname);
 }
 
-function getStaticMetadata(pathname) {
-  if (PAGE_METADATA[pathname]) {
-    return PAGE_METADATA[pathname];
-  }
-
-  if (pathname === "/legacy-decklists") {
-    return PAGE_METADATA["/legacydecks"];
-  }
-
-  return null;
-}
 
 function isPrivateRoute(pathname) {
   return PRIVATE_ROUTES.some(

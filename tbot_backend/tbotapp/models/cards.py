@@ -19,7 +19,7 @@ class WebCards(models.Model):
     button_emoji = models.TextField()
     button2 = models.TextField()
     button_emoji2 = models.TextField()
-
+    card_date = models.DateField(null=True, blank=True)
     class Meta:
         managed = False
         db_table = "web_cards"

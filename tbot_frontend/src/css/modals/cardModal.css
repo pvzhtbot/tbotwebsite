@@ -73,8 +73,8 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: url("https://cdn.pvzhtbot.com/art/pvzh_background.webp") center/cover
-    no-repeat;
+  background: url("https://cdn.pvzhtbot.com/art/pvzh_background.webp")
+    center/cover no-repeat;
   filter: blur(12px);
   opacity: 0.15;
   transform: scale(1.1);
@@ -104,8 +104,85 @@
     border-color 0.2s ease,
     transform 0.1s ease;
 }
+.card-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-modal-actions .share-card-btn {
+  --action-color: #80c7ff;
+  --action-hover: #b0ddff;
+  --action-bg: rgb(56 139 253 / 12%);
+  --action-border: rgb(88 166 255 / 45%);
+
+  flex: 1;
+  min-width: 140px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: linear-gradient(135deg, var(--action-bg), rgb(255 255 255 / 2%));
+  color: var(--action-color);
+  border: 1px solid var(--action-border);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.card-modal-actions .share-card-btn:hover {
+  color: var(--action-hover);
+  border-color: var(--action-color);
+  background: linear-gradient(135deg, var(--action-bg), rgb(255 255 255 / 6%));
+  box-shadow: 0 0 14px var(--action-bg);
+  transform: translateY(-1px);
+}
+
+.card-modal-actions .share-card-btn:focus-visible {
+  outline: 2px solid var(--action-color);
+  outline-offset: 3px;
+}
+
+.card-modal-actions .share-card-btn:active {
+  transform: translateY(1px);
+}
+
+.card-modal-actions .share-card-btn:nth-child(2) {
+  --action-color: #c4a1ff;
+  --action-hover: #ddc8ff;
+  --action-bg: rgb(139 92 246 / 12%);
+  --action-border: rgb(167 139 250 / 45%);
+}
+.card-modal-actions .download-card-btn {
+  --action-color: #c4a1ff;
+  --action-hover: #ddc8ff;
+  --action-bg: rgb(139 92 246 / 12%);
+  --action-border: rgb(167 139 250 / 45%);
+}
+
+.card-modal-actions .find-decks-btn {
+  --action-color: #8fe38b;
+  --action-hover: #b7f3b4;
+  --action-bg: rgb(143 227 139 / 10%);
+  --action-border: rgb(143 227 139 / 40%);
+}
 @media (prefers-reduced-motion: reduce) {
-  .share-card-btn, .card-modal-linked-button {
+  .card-modal-actions .share-card-btn {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-card-btn,
+  .card-modal-linked-button {
     transition: none;
   }
 }
@@ -356,6 +433,14 @@ h3.label {
  * MOBILE
  */
 @media (max-width: 700px) {
+  .card-modal-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-modal-actions .share-card-btn {
+    width: 100%;
+  }
   .card-modal-overlay {
     position: fixed;
     inset: 0;
@@ -387,10 +472,10 @@ h3.label {
     text-align: left;
   }
   .ability-related-group {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
   .card-modal-close {
     top: 6px;
     right: 6px;

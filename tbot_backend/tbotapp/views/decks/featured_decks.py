@@ -15,6 +15,7 @@ from tbotapp.models import (
     DeckOfWeekSelection,
     UserDeck,
     UserProfile,
+    WebCards,
 )
 
 from tbotapp.serializers import (
@@ -124,16 +125,26 @@ def get_featured_public_deck():
 
     return deck, profile
 
+def get_event_card_of_week():
+    today = timezone.localdate()
 
+    return (
+        WebCards.objects
+        .filter(card_date__lte=today)
+        .exclude(card_date__isnull=True)
+        .order_by("-card_date", "-cardid")
+        .first()
+    )
 @api_view(["GET"])
 def homepage_featured_decks(request):
     try:
         deck_of_week = get_deck_of_week()
-
         featured_public = get_featured_public_deck()
+        event_card = get_event_card_of_week()
 
         deck_of_week_data = None
         featured_public_data = None
+        event_card_data = None
 
         if deck_of_week:
             deck_of_week_data = dict(
@@ -157,11 +168,29 @@ def homepage_featured_decks(request):
                 "profile_is_public": True,
             })
 
+        if event_card:
+            event_card_data = {
+                "cardid": event_card.cardid,
+                "card_name": event_card.card_name,
+                "card_type": event_card.card_type,
+                "side": event_card.side,
+                "title": event_card.title,
+                "stats": event_card.stats,
+                "description": event_card.description,
+                "ability": event_card.ability,
+                "thumbnail": event_card.thumbnail,
+                "traits": event_card.traits,
+                "set_rarity": event_card.set_rarity,
+                "flavor_text": event_card.flavor_text,
+                "card_date": event_card.card_date.isoformat(),
+            }
+
         return Response(
             {
                 "success": True,
                 "deck_of_week": deck_of_week_data,
                 "featured_public_deck": featured_public_data,
+                "event_card": event_card_data,
             },
             status=status.HTTP_200_OK,
         )

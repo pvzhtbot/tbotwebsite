@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-
+import { useEffect } from "react";
+import CardModalActions from "../cardInfo/cardModalActions.jsx";
 import "../../css/modals/cardModal.css";
 
 const MANUAL_STAT_IMAGE_LINKS = {
@@ -258,8 +258,6 @@ function CardModal({
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
-  const [copied, setCopied] = useState(false);
-
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
@@ -272,26 +270,6 @@ function CardModal({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [close]);
 
-  const handleShare = async () => {
-  const url = new URL(window.location.href);
-
-  if (card?.card_name) {
-    url.searchParams.set(
-      "card",
-      card.card_name.trim().toLowerCase().replace(/\s+/g, "-"),
-    );
-  }
-
-  try {
-    await navigator.clipboard.writeText(url.toString());
-
-    setCopied(true);
-
-    window.setTimeout(() => setCopied(false), 2000);
-  } catch (err) {
-    console.error("Failed to copy card link", err);
-  }
-};
 
   const getEmojiIcon = (emoji) => {
     const match = /^<:([^:>]+):\d+>$/.exec(String(emoji || ""));
@@ -773,27 +751,11 @@ function CardModal({
               decoding="async"
             />
 
-            <div className="card-modal-actions">
-              {showShareCard && (
-                <button
-                  type="button"
-                  className="share-card-btn"
-                  onClick={handleShare}
-                >
-                  {copied ? "Link Copied!" : "Share Card"}
-                </button>
-              )}
-
-              {showShareHero && (
-                <button
-                  type="button"
-                  className="share-card-btn"
-                  onClick={handleShare}
-                >
-                  {copied ? "Link Copied!" : "Share Hero"}
-                </button>
-              )}
-            </div>
+            <CardModalActions
+              card={card}
+              showShareCard={showShareCard}
+              showShareHero={showShareHero}
+            />
           </div>
 
           <div className="modal-info">

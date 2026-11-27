@@ -84,7 +84,19 @@ def download_deck_image(request, deckid):
         f"{deck.name or 'decklist'}-{deck.deckid}",
     )
 
+@api_view(["GET"])
+def download_card_image(request):
+    image_url = request.query_params.get("image")
+    card_name = request.query_params.get("name", "card")
 
+    if not image_url:
+        return HttpResponse(
+            "Card image not found.",
+            status=404,
+            content_type=CONTENT_TYPE,
+        )
+
+    return _download_image(image_url, card_name)
 @api_view(["GET"])
 def download_legacy_deck_image(request, deckid):
     deck = LegacyDecklist.objects.filter(deckid=deckid).first()

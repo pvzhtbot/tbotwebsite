@@ -4,7 +4,7 @@ from ..views.cards.cards import (
     card_count,
     card_info,
     hero_count,
-    heroinfo,
+    heroinfo
 )
 from ..views.discord_servers import discord_servers, discord_server_count
 from ..views.decks.decklists import (
@@ -16,6 +16,7 @@ from ..views.decks.decklists import (
 from ..views.decks.download_deck import (
     download_deck_image,
     download_legacy_deck_image,
+     download_card_image,
     download_deck_version_image
 )
 from ..views.cards.keep_or_scrap import (
@@ -65,6 +66,11 @@ urlpatterns = [
         card_info,
         name="card_info",
     ),
+    path(
+    "cards/download/",
+    download_card_image,
+    name="download-card-image",
+),
     path(
         "card-count/",
         card_count,

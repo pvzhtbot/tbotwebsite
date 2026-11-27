@@ -703,29 +703,43 @@ async function resolveSharedDeckMetadata(pathname, query) {
 }
 
 
+
 async function resolvePublicDeckMetadata(query, fallbackPath = "/publicdecks") {
-  const deckKey = getQueryValue(query.deck);
+  const deckKey = query.deck;
 
-  if (!deckKey) return getStaticMetadata(fallbackPath);
-
-  const data = await fetchJson(`${API}/tbotapp/community-decks/`);
-  const candidates = [data, data?.decks, data?.results];
-
-  for (const candidate of candidates) {
-    const deck = findDeckInList(candidate, deckKey);
-
-    if (deck) {
-      return resolveDeckVersionMetadata(
-        deck,
-        "user_deck",
-        getQueryValue(query.version),
-      );
-    }
+  if (!deckKey) {
+    return getStaticMetadata(fallbackPath);
   }
 
-  console.error("Public deck not found for OG metadata:", deckKey);
+  const [regularData, communityData] = await Promise.all([
+    fetchJson(`${API}/tbotapp/decks/`),
+    fetchJson(`${API}/tbotapp/community-decks/`),
+  ]);
+
+  const regularDeck = findDeckInList(regularData, deckKey);
+
+  if (regularDeck) {
+    return resolveDeckVersionMetadata(
+      regularDeck,
+      "deck",
+      query.version,
+    );
+  }
+
+  const communityDeck = findDeckInList(communityData, deckKey);
+
+  if (communityDeck) {
+    return resolveDeckVersionMetadata(
+      communityDeck,
+      "user_deck",
+      query.version,
+    );
+  }
+
+  console.error("Deck not found for OG metadata:", deckKey);
   return getStaticMetadata(fallbackPath);
 }
+
 
 async function resolveDeckListMetadata(pathname, query) {
   const deckKey = query.deck;
@@ -788,17 +802,18 @@ async function resolveCardMetadata(query) {
 }
 
 
+
 async function resolveMetadata(pathname, query) {
+  if (pathname === "/" && query.deck) {
+    return resolvePublicDeckMetadata(query, "/");
+  }
+
   if (pathname === "/profile" || pathname.startsWith("/profile/")) {
     return resolveProfileMetadata(pathname, query);
   }
 
   if (pathname === "/deck" || pathname.startsWith("/deck/")) {
     return resolveSharedDeckMetadata(pathname, query);
-  }
-
-  if (pathname === "/" && query.deck) {
-    return resolvePublicDeckMetadata(query, "/");
   }
 
   if (pathname === "/publicdecks") {
@@ -823,6 +838,7 @@ async function resolveMetadata(pathname, query) {
 
   return getStaticMetadata(pathname);
 }
+
 
 
 function isPrivateRoute(pathname) {

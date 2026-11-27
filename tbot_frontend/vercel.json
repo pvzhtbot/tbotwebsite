@@ -9,6 +9,24 @@
           "value": {
             "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
           }
+        },
+        {
+          "type": "query",
+          "key": "deck",
+          "value": "(?<deck>[^&]+)"
+        }
+      ],
+      "destination": "/api/deck-og?path=/&deck=:deck"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
+          }
         }
       ],
       "destination": "/api/deck-og?path=/"

@@ -1,23 +1,9 @@
 {
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": ["/"]
+  },
   "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": {
-            "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
-          }
-        },
-        {
-          "type": "query",
-          "key": "deck",
-          "value": "(?<deck>[^&]+)"
-        }
-      ],
-      "destination": "/api/deck-og?path=/&deck=:deck"
-    },
     {
       "source": "/",
       "has": [
@@ -279,31 +265,31 @@
       "destination": "/api/deck-og?path=/servers"
     },
     {
-      "source": "/deckguidelines",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": {
-            "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
-          }
-        }
-      ],
-      "destination": "/api/deck-og?path=/deckguidelines"
-    },
+  "source": "/deckguidelines",
+  "has": [
     {
-      "source": "/deckclassic",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": {
-            "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
-          }
-        }
-      ],
-      "destination": "/api/deck-og?path=/deckclassic"
-    },
+      "type": "header",
+      "key": "user-agent",
+      "value": {
+        "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
+      }
+    }
+  ],
+  "destination": "/api/deck-og?path=/deckguidelines"
+},
+{
+  "source": "/deckclassic",
+  "has": [
+    {
+      "type": "header",
+      "key": "user-agent",
+      "value": {
+        "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
+      }
+    }
+  ],
+  "destination": "/api/deck-og?path=/deckclassic"
+},
     {
       "source": "/sitemap.xml",
       "destination": "https://api.pvzhtbot.com/sitemap.xml"

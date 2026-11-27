@@ -141,15 +141,6 @@ function CardModalActions({
         </button>
       )}
 
-      {featuredLink?.href && (
-        <button
-          type="button"
-          className="share-card-btn featured-card-link-btn"
-          onClick={() => window.location.assign(featuredLink.href)}
-        >
-          {featuredLink.label || "View Card Info"}
-        </button>
-      )}
 
       {card?.thumbnail && (
         <button
@@ -168,6 +159,16 @@ function CardModalActions({
           onClick={findDecks}
         >
           Find {cardName} Decks
+        </button>
+      )}
+      
+      {featuredLink?.href && (
+        <button
+          type="button"
+          className="featured-deck-link-btn"
+          onClick={() => window.location.assign(featuredLink.href)}
+        >
+          {featuredLink.label || "View Card Info"}
         </button>
       )}
     </div>

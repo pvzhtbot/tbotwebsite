@@ -90,6 +90,14 @@ const PAGE_METADATA = {
     description:
       "Explore Plants vs. Zombies Heroes servers for tournaments, deck building, strategy, and connecting with other players.",
   },
+  "/deckguidelines":{
+    title: "Deck Guidelines - Tbot",
+    description: "Please review these following guides and requirements before submitting a PvZ Heroes deck to the Tbot database."
+  },
+  "/deckclassic":{
+    title: "Deck Classic - Tbot",
+    description: "The Tbot Deck Classic is an monthly event where Tbone will pick 5 random plant decks and 5 random zombie decks from public decks. and play them into ladder until the deck loses. Read more about the event and how to enter below!"
+  }
 };
 
 const PRIVATE_ROUTES = [

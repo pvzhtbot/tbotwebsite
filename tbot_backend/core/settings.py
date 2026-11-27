@@ -234,7 +234,10 @@ if (
 ):
     ALLOWED_HOSTS.append(".vercel.app")
 
-
+FEATURED_PUBLIC_DECK_ID = os.getenv(
+    "FEATURED_PUBLIC_DECK_ID",
+    "",
+).strip()
 # ============================================================
 # APPLICATIONS
 # ============================================================

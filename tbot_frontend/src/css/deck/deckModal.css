@@ -327,13 +327,13 @@
     max-height: 52vh;
   }
 }
-
 .share-btn,
 .download-btn,
 .suggest-deck-btn,
 .save-deck-btn,
 .deckbuilder-profile-btn,
-.creator-profile-btn {
+.creator-profile-btn,
+.featured-deck-link-btn {
   --action-color: #8b949e;
   --action-hover: #aab3bd;
   --action-bg: rgb(139 148 158 / 10%);
@@ -361,7 +361,12 @@
   justify-content: center;
   text-align: center;
 }
-
+.featured-deck-link-btn {
+  --action-color: #ffb86b;
+  --action-hover: #ffd09b;
+  --action-bg: rgb(249 115 22 / 12%);
+  --action-border: rgb(249 115 22 / 45%);
+}
 .share-btn {
   --action-color: #80c7ff;
   --action-hover: #b0ddff;
@@ -401,7 +406,8 @@
 .suggest-deck-btn:hover:not(:disabled),
 .save-deck-btn:hover:not(:disabled),
 .deckbuilder-profile-btn:hover:not(:disabled),
-.creator-profile-btn:hover:not(:disabled) {
+.creator-profile-btn:hover:not(:disabled),
+.featured-deck-link-btn:hover:not(:disabled) {
   color: var(--action-hover);
   border-color: var(--action-color);
   background: linear-gradient(135deg, var(--action-bg), rgb(255 255 255 / 6%));
@@ -414,7 +420,8 @@
 .suggest-deck-btn:focus-visible,
 .save-deck-btn:focus-visible,
 .deckbuilder-profile-btn:focus-visible,
-.creator-profile-btn:focus-visible {
+.creator-profile-btn:focus-visible,
+.featured-deck-link-btn:focus-visible {
   outline: 2px solid var(--action-color);
   outline-offset: 3px;
 }

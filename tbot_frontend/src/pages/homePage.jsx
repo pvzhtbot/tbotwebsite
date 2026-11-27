@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import Seo from "../components/seo.jsx";
 import Navbar from "../components/navbar.jsx";
 import Footer from "../components/footer.jsx";
-
+import FeaturedDecks from "../components/decks/featuredDecks.jsx";
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 function HomePage() {
@@ -61,7 +61,7 @@ function HomePage() {
           <Link to="/tutorial">New to Tbot? Take the Tutorial </Link>
         </section>
       </section>
-
+      <FeaturedDecks />
       <section className="features">
         <div className="feature-grid">
           <div className="feature-command">
@@ -277,7 +277,7 @@ function HomePage() {
               </p>
             </div>
           </div>
-
+         
           <div className="quick-answer-card">
             <div className="grave-content">
               <h3>Do I need an account?</h3>

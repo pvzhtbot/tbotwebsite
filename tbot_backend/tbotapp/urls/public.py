@@ -28,6 +28,7 @@ from ..views.decks.user_decks import (
      public_user_decks_count
      )
 from ..views.custom_status import random_custom_status
+from ..views.decks.featured_decks import homepage_featured_decks
 urlpatterns = [
     path(
         "decks/",
@@ -119,5 +120,10 @@ urlpatterns = [
     "deck-versions/<str:source>/<str:deck_id>/<int:version_id>/download/",
     download_deck_version_image,
     name="download_deck_version_image",
+),
+   path(
+    "homepage-featured-decks/",
+    homepage_featured_decks,
+    name="homepage-featured-decks",
 ),
 ]

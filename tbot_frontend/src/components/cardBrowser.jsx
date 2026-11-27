@@ -98,7 +98,6 @@ const getInitialCards = (providedCards, userCollection) => {
   return [];
 };
 
-
 const findCardByQuery = (cards, cardQuery) => {
   if (!hasValue(cardQuery) || !Array.isArray(cards)) {
     return null;
@@ -108,9 +107,9 @@ const findCardByQuery = (cards, cardQuery) => {
     String(value ?? "")
       .trim()
       .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-
+      .replace(/[^a-z0-9]/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
   const normalizedQuery = normalizeSlug(cardQuery);
 
   return (
@@ -710,7 +709,9 @@ function CardBrowser({
   const costOptions = filterData.costs.map((value) => ({
     value,
     label:
-      side === "All" ? `${value} Cost` : renderFilterLabel(`${value}`, side, "cost"),
+      side === "All"
+        ? `${value} Cost`
+        : renderFilterLabel(`${value}`, side, "cost"),
   }));
 
   const attackOptions = filterData.attacks.map((value) => ({
@@ -811,20 +812,20 @@ function CardBrowser({
   );
 
   const closeCardModal = useCallback(() => {
-  const url = new URL(window.location.href);
-  url.searchParams.delete("card");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("card");
 
-  window.history.replaceState(
-    {
-      ...window.history.state,
-      card: null,
-    },
-    "",
-    url,
-  );
+    window.history.replaceState(
+      {
+        ...window.history.state,
+        card: null,
+      },
+      "",
+      url,
+    );
 
-  setSelectedCard(null);
-}, []);
+    setSelectedCard(null);
+  }, []);
   const renderCollectionGrid = (cardsToRender) => (
     <div className="profile-collection-grid">
       {cardsToRender.map((card) => {

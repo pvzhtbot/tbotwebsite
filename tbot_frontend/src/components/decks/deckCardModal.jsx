@@ -273,6 +273,7 @@ function DeckImagePanel(props) {
     deckbuilderName,
     profileSlug,
     creatorName,
+    featuredLink,
   } = props;
 
   return (
@@ -313,6 +314,7 @@ function DeckImagePanel(props) {
           savingDeck={savingDeck}
           deckSaved={deckSaved}
           isSavedDeck={isSavedDeck}
+          featuredLink={featuredLink}
           showDeckBuilderProfile={showDeckBuilderProfile}
           showPublicProfile={showPublicProfile}
           deckbuilderName={deckbuilderName}
@@ -748,6 +750,7 @@ function DeckCardModal(props) {
     deckbuilderName = "",
     creatorName = "",
     profileSlug = "",
+    featuredLink = null,
   } = props;
 
   const [viewedVersion, setViewedVersion] = useState(null);
@@ -1205,6 +1208,7 @@ function DeckCardModal(props) {
                 handleEditImageFileChange={displayedEditImageChange}
                 isSaving={isSaving || versionActionLoading}
                 isAdmin={isAdmin}
+                featuredLink={featuredLink}
                 copied={copied}
                 handleShare={() =>
                   handleShare(viewingOldVersion ? viewedVersion : null)

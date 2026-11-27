@@ -1,5 +1,5 @@
 import { Routes, Route } from "react-router-dom";
-
+import DeckClassic from "./pages/misc/deckClassic.jsx";
 import HomePage from "./pages/homePage.jsx";
 import SuggestionsRoute from "./components/suggestionsRoute.jsx";
 import BugReportRoute from "./components/bugReportRoute.jsx";
@@ -62,7 +62,7 @@ export default function AppRoutes() {
       />
 
       <Route path="/profile/:profile_slug" element={<Profile />} />
-
+      <Route path="/deckclassic" element={<DeckClassic />} />
       <Route
         path="/deck/:profile_slug/:source_type/:deckId"
         element={<StandaloneDeckPage />}

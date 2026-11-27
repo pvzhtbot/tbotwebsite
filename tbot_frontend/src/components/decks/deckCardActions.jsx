@@ -190,6 +190,7 @@ function DeckCardActions({
   showDeckBuilderProfile = false,
   showPublicProfile = false,
   deckbuilderName = "",
+  featuredLink = null,
   profileSlug = "",
   creatorName = "",
 }) {
@@ -207,53 +208,53 @@ function DeckCardActions({
   );
   const dialogRef = useRef(null);
 
- useEffect(() => {
-  const dialog = dialogRef.current;
+  useEffect(() => {
+    const dialog = dialogRef.current;
 
-  if (!dialog) return;
+    if (!dialog) return;
 
-  let scrollY = 0;
-  let previousStyles = {};
+    let scrollY = 0;
+    let previousStyles = {};
 
-  if (showSuggestConfirmation && !dialog.open) {
-    scrollY = window.scrollY;
+    if (showSuggestConfirmation && !dialog.open) {
+      scrollY = window.scrollY;
 
-    previousStyles = {
-      position: document.body.style.position,
-      top: document.body.style.top,
-      left: document.body.style.left,
-      right: document.body.style.right,
-      width: document.body.style.width,
-      overflow: document.body.style.overflow,
+      previousStyles = {
+        position: document.body.style.position,
+        top: document.body.style.top,
+        left: document.body.style.left,
+        right: document.body.style.right,
+        width: document.body.style.width,
+        overflow: document.body.style.overflow,
+      };
+
+      dialog.showModal();
+
+      document.body.style.position = "fixed";
+      document.body.style.top = `-${scrollY}px`;
+      document.body.style.left = "0";
+      document.body.style.right = "0";
+      document.body.style.width = "100%";
+      document.body.style.overflow = "hidden";
+    }
+
+    return () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+
+      if (showSuggestConfirmation) {
+        document.body.style.position = previousStyles.position;
+        document.body.style.top = previousStyles.top;
+        document.body.style.left = previousStyles.left;
+        document.body.style.right = previousStyles.right;
+        document.body.style.width = previousStyles.width;
+        document.body.style.overflow = previousStyles.overflow;
+
+        window.scrollTo(0, scrollY);
+      }
     };
-
-    dialog.showModal();
-
-    document.body.style.position = "fixed";
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.left = "0";
-    document.body.style.right = "0";
-    document.body.style.width = "100%";
-    document.body.style.overflow = "hidden";
-  }
-
-  return () => {
-    if (dialog.open) {
-      dialog.close();
-    }
-
-    if (showSuggestConfirmation) {
-      document.body.style.position = previousStyles.position;
-      document.body.style.top = previousStyles.top;
-      document.body.style.left = previousStyles.left;
-      document.body.style.right = previousStyles.right;
-      document.body.style.width = previousStyles.width;
-      document.body.style.overflow = previousStyles.overflow;
-
-      window.scrollTo(0, scrollY);
-    }
-  };
-}, [showSuggestConfirmation]);
+  }, [showSuggestConfirmation]);
   const getDeckId = (deck) => deck?.deckid ?? deck?.deckID ?? deck?.id;
 
   const hasUsableDecks = incomingDecks.some(
@@ -490,6 +491,15 @@ function DeckCardActions({
                 {copied ? "Link Copied!" : "Share Deck"}
               </button>
             )}
+            {featuredLink?.href && (
+              <button
+                type="button"
+                className="featured-deck-link-btn"
+                onClick={() => window.location.assign(featuredLink.href)}
+              >
+                {featuredLink.label}
+              </button>
+            )}
             {showPublicProfile && profileSlug && (
               <button
                 type="button"
@@ -638,23 +648,23 @@ function DeckCardActions({
               />
 
               <CustomDropdown
-  label="Deck Name"
-  placeholder="Select deck"
-  value={selectedDeckId}
-  options={deckOptions}
-  disabled={!selectedHero || loadingPublishedDecks}
-  onChange={(value) => {
-    const deck = decks.find(
-      (item) => String(getDeckId(item)) === String(value),
-    );
+                label="Deck Name"
+                placeholder="Select deck"
+                value={selectedDeckId}
+                options={deckOptions}
+                disabled={!selectedHero || loadingPublishedDecks}
+                onChange={(value) => {
+                  const deck = decks.find(
+                    (item) => String(getDeckId(item)) === String(value),
+                  );
 
-    if (!deck) return;
+                  if (!deck) return;
 
-    setSelectedSide(normalizeSide(deck.side));
-    setSelectedHero(String(deck.hero ?? "").trim());
-    setSelectedDeckId(String(getDeckId(deck)));
-  }}
-/>
+                  setSelectedSide(normalizeSide(deck.side));
+                  setSelectedHero(String(deck.hero ?? "").trim());
+                  setSelectedDeckId(String(getDeckId(deck)));
+                }}
+              />
 
               {loadingPublishedDecks && <p>Loading published decks...</p>}
 

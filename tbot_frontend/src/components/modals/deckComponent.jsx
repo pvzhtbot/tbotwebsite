@@ -50,6 +50,7 @@ function DeckCard({
   userCollection = [],
   collectionLoaded = false,
   discordUser = null,
+  featuredLink = null,
   profileSlug = "",
   deckbuilderName = "",
   profileIsPublic = null,
@@ -725,6 +726,7 @@ const closeModal = () => {
         setEditImgError={setEditImgError}
         editImageFile={editImageFile}
         editImagePreview={editImagePreview}
+        featuredLink={featuredLink}
         handleEditImageFileChange={handleEditImageFileChange}
         isSaving={isSaving}
         isAdmin={isAdmin}

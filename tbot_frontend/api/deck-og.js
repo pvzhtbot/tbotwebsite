@@ -99,7 +99,12 @@ const PAGE_METADATA = {
     description: "The Tbot Deck Classic is an monthly event where Tbone will pick 5 random plant decks and 5 random zombie decks from public decks. and play them into ladder until the deck loses. Read more about the event and how to enter below!"
   }
 };
+function getStaticMetadata(pathname) {
+  const normalizedPath =
+    String(pathname || "/").replace(/\/+$/, "") || "/";
 
+  return PAGE_METADATA[normalizedPath] || null;
+}
 const PRIVATE_ROUTES = [
   "/dashboard",
   "/dashboard/decks",

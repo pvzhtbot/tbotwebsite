@@ -261,6 +261,32 @@
       "destination": "/api/deck-og?path=/servers"
     },
     {
+      "source": "/deckguidelines",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
+          }
+        }
+      ],
+      "destination": "/api/deck-og?path=/deckguidelines"
+    },
+    {
+      "source": "/deckclassic",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": {
+            "re": "(discordbot|facebookexternalhit|facebot|twitterbot|linkedinbot|slackbot|telegrambot|whatsapp|skypeuripreview|googlebot|bingbot|yandexbot|duckduckbot)"
+          }
+        }
+      ],
+      "destination": "/api/deck-og?path=/deckclassic"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "https://api.pvzhtbot.com/sitemap.xml"
     },

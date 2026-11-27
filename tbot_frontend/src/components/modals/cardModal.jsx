@@ -132,6 +132,7 @@ function CardModal({
   onOpenCard,
   showShareCard = true,
   showShareHero = false,
+  featuredLink = null,
 }) {
   const hasValue = (value) => {
     if (value === null || value === undefined) {
@@ -269,7 +270,6 @@ function CardModal({
 
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [close]);
-
 
   const getEmojiIcon = (emoji) => {
     const match = /^<:([^:>]+):\d+>$/.exec(String(emoji || ""));
@@ -755,6 +755,7 @@ function CardModal({
               card={card}
               showShareCard={showShareCard}
               showShareHero={showShareHero}
+              featuredLink={featuredLink}
             />
           </div>
 

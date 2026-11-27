@@ -7,6 +7,7 @@ function CardModalActions({
   card,
   showShareCard = true,
   showShareHero = false,
+  featuredLink = null,
 }) {
   const [copied, setCopied] = useState(false);
   const [deckDestination, setDeckDestination] = useState(null);
@@ -114,17 +115,17 @@ function CardModalActions({
   };
 
   const downloadCard = () => {
-  if (!card?.thumbnail) return;
+    if (!card?.thumbnail) return;
 
-  const params = new URLSearchParams({
-    image: card.thumbnail,
-    name: cardName || "card",
-  });
+    const params = new URLSearchParams({
+      image: card.thumbnail,
+      name: cardName || "card",
+    });
 
-  window.location.assign(
-    `${API_BASE_URL}/tbotapp/cards/download/?${params.toString()}`,
-  );
-};
+    window.location.assign(
+      `${API_BASE_URL}/tbotapp/cards/download/?${params.toString()}`,
+    );
+  };
 
   return (
     <div className="card-modal-actions">
@@ -140,7 +141,17 @@ function CardModalActions({
         </button>
       )}
 
-      {card?.thumbnail || card?.image ? (
+      {featuredLink?.href && (
+        <button
+          type="button"
+          className="share-card-btn featured-card-link-btn"
+          onClick={() => window.location.assign(featuredLink.href)}
+        >
+          {featuredLink.label || "View Card Info"}
+        </button>
+      )}
+
+      {card?.thumbnail && (
         <button
           type="button"
           className="share-card-btn download-card-btn"
@@ -148,7 +159,7 @@ function CardModalActions({
         >
           Download Card
         </button>
-      ) : null}
+      )}
 
       {!showShareHero && deckDestination && (
         <button

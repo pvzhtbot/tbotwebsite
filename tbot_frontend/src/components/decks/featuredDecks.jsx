@@ -248,6 +248,10 @@ function FeaturedDecks() {
           allCards={cards}
           onOpenCard={openEventCard}
           showShareCard
+          featuredLink={{
+            label: "Read More Cards",
+            href: `/cardinfo`,
+          }}
           close={closeEventCard}
         />
       )}

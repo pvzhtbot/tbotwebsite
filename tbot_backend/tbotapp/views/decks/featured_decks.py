@@ -40,12 +40,12 @@ def get_deck_of_week():
             )
 
         selection = (
-            DeckOfWeekSelection.objects
-            .filter(week_start=week_start)
-            .select_related("deck")
-            .first()
-        )
-
+    DeckOfWeekSelection.objects
+    .filter(week_start=week_start)
+    .select_related("deck")
+    .order_by("-id")
+    .first()
+)
         if selection:
             return selection.deck
 
@@ -89,7 +89,6 @@ def get_deck_of_week():
             week_start=week_start,
             deck=deck,
         )
-
         return deck
 
 

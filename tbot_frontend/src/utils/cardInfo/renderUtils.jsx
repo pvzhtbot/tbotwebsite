@@ -274,7 +274,7 @@ export const renderStatsText = (stats) => {
           key={`stats-icon-${matchIndex}-${fullEmoji}`}
           src={icon.url}
           alt={icon.alt}
-          className="card-stat-icon"
+          className="card-stat-icon ability-stat-icon"
         />,
       );
     }
@@ -371,6 +371,7 @@ export const renderTraitText = (text) => {
   return <span className="trait-rendered">{parts}</span>;
 };
 
+
 export const renderAbilityText = (text, maxLength = 177) => {
   if (!text) {
     return null;
@@ -390,21 +391,13 @@ export const renderAbilityText = (text, maxLength = 177) => {
     value = `${cut.trimEnd()}…`;
   }
 
-  const emojiPattern = /<:[^:>]+:\d+>/gi;
-  const formattingPattern =
-    /\*\*__[\s\S]*?__\*\*|__\*\*[\s\S]*?\*\*__|\*\*[\s\S]*?\*\*|__[\s\S]*?__/g;
+  const pattern =
+    /<:[^:>]+:\d+>|\*\*__.*?__\*\*|__\*\*.*?\*\*__|\*\*.*?\*\*|__.*?__/gi;
 
-  const matches = [
-    ...value.matchAll(emojiPattern),
-    ...value.matchAll(formattingPattern),
-  ].sort((a, b) => a.index - b.index);
+  const matches = [...value.matchAll(pattern)];
 
   if (matches.length === 0) {
-    return (
-      <span>
-        {value.replace(/<:([^:>]+):\d+>/gi, (_, emojiName) => emojiName)}
-      </span>
-    );
+    return <span>{value}</span>;
   }
 
   const parts = [];
@@ -415,53 +408,50 @@ export const renderAbilityText = (text, maxLength = 177) => {
     const matchIndex = match.index;
 
     if (matchIndex > lastIndex) {
-      const normalText = value.slice(lastIndex, matchIndex);
-
       parts.push(
         <span key={`ability-text-${lastIndex}`}>
-          {normalText.replace(/<:([^:>]+):\d+>/gi, (_, emojiName) => emojiName)}
+          {value.slice(lastIndex, matchIndex)}
         </span>,
       );
     }
 
-    if (match[1]) {
-      const icon = getEmojiIcon(match[1]);
+    if (fullMatch.startsWith("<:")) {
+      const icon = getEmojiIcon(fullMatch);
 
-      if (icon?.url) {
-        parts.push(
+      parts.push(
+        icon?.url ? (
           <img
             key={`ability-icon-${matchIndex}`}
             src={icon.url}
             alt={icon.alt}
             className="card-ability-icon"
-          />,
-        );
-      } else {
-        const emojiName = match[1].replace(/^<:([^:>]+):\d+>$/, "$1");
-
-        parts.push(
-          <span key={`ability-unknown-${matchIndex}`}>{emojiName}</span>,
-        );
-      }
-    } else if (match[2]) {
+          />
+        ) : (
+          <span key={`ability-emoji-${matchIndex}`}>
+            {fullMatch.replace(/^<:([^:>]+):\d+>$/, "$1")}
+          </span>
+        ),
+      );
+    } else if (
+      fullMatch.startsWith("**__") ||
+      fullMatch.startsWith("__**")
+    ) {
       parts.push(
         <strong key={`bold-underline-${matchIndex}`}>
-          <u>{match[2].slice(4, -4)}</u>
+          <u>{fullMatch.slice(4, -4)}</u>
         </strong>,
       );
-    } else if (match[3]) {
+    } else if (fullMatch.startsWith("**")) {
       parts.push(
-        <strong key={`underline-bold-${matchIndex}`}>
-          <u>{match[3].slice(4, -4)}</u>
+        <strong key={`bold-${matchIndex}`}>
+          {fullMatch.slice(2, -2)}
         </strong>,
       );
-    } else if (match[4]) {
+    } else {
       parts.push(
-        <strong key={`bold-${matchIndex}`}>{match[4].slice(2, -2)}</strong>,
-      );
-    } else if (match[5]) {
-      parts.push(
-        <u key={`underline-${matchIndex}`}>{match[5].slice(2, -2)}</u>,
+        <u key={`underline-${matchIndex}`}>
+          {fullMatch.slice(2, -2)}
+        </u>,
       );
     }
 
@@ -471,12 +461,11 @@ export const renderAbilityText = (text, maxLength = 177) => {
   if (lastIndex < value.length) {
     parts.push(
       <span key="ability-text-end">
-        {value
-          .slice(lastIndex)
-          .replace(/<:([^:>]+):\d+>/gi, (_, emojiName) => emojiName)}
+        {value.slice(lastIndex)}
       </span>,
     );
   }
 
   return <span>{parts}</span>;
 };
+

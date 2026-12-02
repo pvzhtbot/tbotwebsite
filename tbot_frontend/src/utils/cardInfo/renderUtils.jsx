@@ -240,7 +240,7 @@ export const renderTitleText = (title) => {
 
 export const renderStatsText = (stats) => {
   if (!stats) {
-    return null;
+    return [];
   }
 
   const text = String(stats);
@@ -248,13 +248,13 @@ export const renderStatsText = (stats) => {
   const matches = [...text.matchAll(pattern)];
 
   if (matches.length === 0) {
-    return <span>{text}</span>;
+    return [<span key="stats-text">{text}</span>];
   }
 
   const parts = [];
   let lastIndex = 0;
 
-  matches.forEach((match, index) => {
+  matches.forEach((match) => {
     const fullEmoji = match[1];
     const matchIndex = match.index;
 

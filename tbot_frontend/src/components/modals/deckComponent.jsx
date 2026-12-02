@@ -732,8 +732,8 @@ const closeModal = () => {
         isAdmin={isAdmin}
         canManageVersions={canManageVersions}
         copied={copied}
-        showDeckBuilderProfile={decklists}
-        showPublicProfile={isUserDeck && !isSavedDeck}
+        showDeckBuilderProfile={decklists && !deckbuilder}
+        showPublicProfile={isUserDeck && !isSavedDeck && !profileSlug}
         deckbuilderName={deckbuilderName}
         profileSlug={decklist?.profile_slug || ""}
         creatorName={

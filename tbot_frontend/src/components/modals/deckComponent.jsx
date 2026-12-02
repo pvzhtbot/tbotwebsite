@@ -64,6 +64,7 @@ function DeckCard({
   savedDeckTab = false,
   hideShare = false,
   versionSource,
+  hidePublicProfile = false,
   canManageVersions: canManageVersionsProp = false,
 }) {
   const deck = decklist ?? {};
@@ -733,7 +734,7 @@ const closeModal = () => {
         canManageVersions={canManageVersions}
         copied={copied}
         showDeckBuilderProfile={decklists && !deckbuilder}
-        showPublicProfile={isUserDeck && !isSavedDeck && !profileSlug}
+        showPublicProfile={isUserDeck && !isSavedDeck && !hidePublicProfile}
         deckbuilderName={deckbuilderName}
         profileSlug={decklist?.profile_slug || ""}
         creatorName={

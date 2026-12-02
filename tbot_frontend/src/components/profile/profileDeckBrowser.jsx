@@ -31,6 +31,7 @@ function ProfileDeckBrowser({
   profileIsPublic,
   sharedDeckKey = "",
   isAuthenticated = false,
+  hidePublicProfile,
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -216,35 +217,35 @@ function ProfileDeckBrowser({
     ],
   );
 
- const clearFilters = () => {
-  updateFilters({
-    search: "",
-    hero: [],
-    category: [],
-    archetype: [],
-    collection: [],
-  });
-};
+  const clearFilters = () => {
+    updateFilters({
+      search: "",
+      hero: [],
+      category: [],
+      archetype: [],
+      collection: [],
+    });
+  };
 
-const handleSideChange = (newSide) => {
-  updateFilters({
-    side: newSide,
-    search: "",
-    hero: [],
-    category: [],
-    archetype: [],
-    collection: [],
-  });
-};
+  const handleSideChange = (newSide) => {
+    updateFilters({
+      side: newSide,
+      search: "",
+      hero: [],
+      category: [],
+      archetype: [],
+      collection: [],
+    });
+  };
 
-const handleCollectionChange = (value) => {
-  if (!isAuthenticated) {
-    showCollectionLoginMessage();
-    return;
-  }
+  const handleCollectionChange = (value) => {
+    if (!isAuthenticated) {
+      showCollectionLoginMessage();
+      return;
+    }
 
-  setCollection(value);
-};
+    setCollection(value);
+  };
 
   let deckLabel = "decklists";
 
@@ -430,6 +431,7 @@ const handleCollectionChange = (value) => {
                 profileSlug={profileSlug}
                 profileIsPublic={profileIsPublic}
                 showSuggestDeck={true}
+                hidePublicProfile
                 autoOpen={isSharedDeck}
                 randomOpenKey={isRandomSelection ? randomSelection.version : 0}
                 onRandomOpen={handleRandomDeckOpened}

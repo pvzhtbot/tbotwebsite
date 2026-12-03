@@ -535,7 +535,7 @@ export function getDeckCollectionStatus(deck, collectionMap) {
 
   const buildable = missingQuantity === 0 && missingCards === 0;
 
-  const close = !buildable && quantityPercent >= 0.7 && cardTypePercent >= 0.75;
+  const close = !buildable && quantityPercent >= 0.7;
 
   return {
     buildable,

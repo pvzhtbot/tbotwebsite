@@ -520,18 +520,12 @@ def user_deck_update(request, deck_id):
         if error:
             return error
 
-        updated_snapshot = capture_deck_snapshot(
-            updated_deck,
-            "user_deck",
-        )
-
-        if snapshot.get("cards") != updated_snapshot.get("cards"):
-            record_deck_version(
-                snapshot,
-                updated_deck,
-                "user_deck",
-                raise_errors=True,
-            )
+        record_deck_version(
+    snapshot,
+    updated_deck,
+    "user_deck",
+    raise_errors=True,
+)
 
         return Response(
             {

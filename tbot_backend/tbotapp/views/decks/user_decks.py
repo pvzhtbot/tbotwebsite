@@ -498,7 +498,6 @@ def user_deck_update(request, deck_id):
 
         update_data = request.data.copy()
         image_file = request.FILES.get("image_file")
-        cards_submitted = "cards" in update_data
 
         update_data.pop("image_file", None)
         update_data.pop("suggested_date", None)
@@ -521,7 +520,12 @@ def user_deck_update(request, deck_id):
         if error:
             return error
 
-        if cards_submitted:
+        updated_snapshot = capture_deck_snapshot(
+            updated_deck,
+            "user_deck",
+        )
+
+        if snapshot.get("cards") != updated_snapshot.get("cards"):
             record_deck_version(
                 snapshot,
                 updated_deck,

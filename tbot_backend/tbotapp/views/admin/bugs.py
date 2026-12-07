@@ -42,7 +42,10 @@ VALID_CATEGORIES = {
     "other",
 }
 
-
+def _get_discord_username(request):
+    return str(
+        request.session.get("discord_username") or ""
+    ).strip()
 def _get_discord_id(request):
     discord_id = request.session.get("discord_id")
 
@@ -194,7 +197,7 @@ def _get_r2_key(url):
 )
 def bug_report_create(request):
     discord_id = _get_discord_id(request)
-
+    discord_username = _get_discord_username(request)
     if not discord_id:
         return Response(
             {
@@ -220,8 +223,9 @@ def bug_report_create(request):
             )
 
         bug_report = serializer.save(
-            discord_id=discord_id,
-        )
+    discord_id=discord_id,
+    discord_username=discord_username,
+)
 
         if screenshot:
             try:

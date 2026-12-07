@@ -17,6 +17,25 @@ import {
 
 import { calculateRemainingDeckCost } from "../utils/deckCost.js";
 
+function hasFullCollection(decks, collectionMap) {
+  const requiredCards = new Set();
+
+  decks.forEach((deck) => {
+    const requirements = parseDeckCardRequirements(deck?.cards);
+
+    requirements.forEach((_, cardKey) => {
+      requiredCards.add(cardKey);
+    });
+  });
+
+  if (requiredCards.size === 0) {
+    return false;
+  }
+
+  return [...requiredCards].every(
+    (key) => (Number(collectionMap.get(key)) || 0) >= 4,
+  );
+}
 function resolveSelectedOptions(values = [], options = []) {
   const optionsByValue = new Map(
     options.map((option) => [normalizeKey(option.value), option]),
@@ -237,7 +256,7 @@ export default function useDeckFilters({
     ],
   );
 
-  const getDeckCost = useCallback(
+const getDeckCost = useCallback(
   (deck) => {
     if (!discordUser) {
       return Number(deck?.cost) || 0;
@@ -247,21 +266,16 @@ export default function useDeckFilters({
       return null;
     }
 
-    const remainingCost = calculateRemainingDeckCost(
+    if (hasFullCollection(decks, collectionMap)) {
+      return Number(deck?.cost) || 0;
+    }
+
+    return calculateRemainingDeckCost(
       deck?.cards,
       userCollection,
       allCards,
+      collectionMap,
     );
-
-    const requirements = parseDeckCardRequirements(deck?.cards);
-    const isBuildable =
-      requirements.size > 0 &&
-      [...requirements.entries()].every(
-        ([key, required]) =>
-          (Number(collectionMap.get(key)) || 0) >= required,
-      );
-
-    return isBuildable ? Number(deck?.cost) || 0 : remainingCost;
   },
   [
     discordUser,
@@ -270,9 +284,9 @@ export default function useDeckFilters({
     userCollection,
     allCards,
     collectionMap,
+    catalog,
   ],
 );
-
   const filteredDecks = useMemo(
     () =>
       filterDecks({

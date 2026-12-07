@@ -111,9 +111,14 @@ export const calculateRemainingDeckCost = (
   deckCards,
   userCollection,
   allCards,
+  existingCollectionMap = null,
 ) => {
   const requirements = parseDeckCardRequirements(deckCards);
-  const collectionMap = buildCollectionMap(userCollection);
+  const ownedCards =
+    existingCollectionMap instanceof Map
+      ? existingCollectionMap
+      : buildCollectionMap(userCollection);
+
   const cards = Array.isArray(allCards) ? allCards : [];
 
   let total = 0;
@@ -130,7 +135,7 @@ export const calculateRemainingDeckCost = (
       return;
     }
 
-    const ownedQuantity = Number(collectionMap.get(cardKey)) || 0;
+    const ownedQuantity = Number(ownedCards.get(cardKey)) || 0;
     const missingQuantity = Math.max(
       0,
       requiredQuantity - ownedQuantity,

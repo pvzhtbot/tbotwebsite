@@ -340,6 +340,12 @@ export const getDeckCardShareUrl = ({
     return createDeckBuilderShareUrl(shareDeckKey);
   }
 
+  if (isUserDeck && window.location.pathname.endsWith("/publicdecks")) {
+    const shareUrl = createDeckUrl("/publicdecks");
+    shareUrl.searchParams.set("deck", shareDeckKey);
+    return shareUrl;
+  }
+
   const resolvedProfileSlug = getResolvedProfileSlug(profileSlug, deck);
 
   const resolvedProfileIsPublic =

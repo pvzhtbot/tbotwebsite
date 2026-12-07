@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   normalizeKey,
   normalizeCardName,
+  parseDeckCardRequirements,
   getHeroOptions,
   getCategoryOptions,
   getArchetypeOptions,
@@ -288,38 +289,40 @@ export default function useDeckFilters({
   ]);
 
   const getDeckCost = useCallback(
-    (deck) => {
-      if (!discordUser) {
-        return Number(deck?.cost) || 0;
-      }
+  (deck) => {
+    if (!discordUser) {
+      return Number(deck?.cost) || 0;
+    }
 
-      if (
-        !collectionLoaded ||
-        collectionLoading ||
-        fullCollection === null
-      ) {
-        return null;
-      }
+    if (!collectionLoaded || collectionLoading) {
+      return null;
+    }
 
-      if (fullCollection) {
-        return Number(deck?.cost) || 0;
-      }
-
-      return calculateRemainingDeckCost(
-        deck?.cards,
-        userCollection,
-        allCards,
-      );
-    },
-    [
-      discordUser,
-      collectionLoaded,
-      collectionLoading,
-      fullCollection,
+    const remainingCost = calculateRemainingDeckCost(
+      deck?.cards,
       userCollection,
       allCards,
-    ],
-  );
+    );
+
+    const requirements = parseDeckCardRequirements(deck?.cards);
+    const isBuildable =
+      requirements.size > 0 &&
+      [...requirements.entries()].every(
+        ([key, required]) =>
+          (Number(collectionMap.get(key)) || 0) >= required,
+      );
+
+    return isBuildable ? Number(deck?.cost) || 0 : remainingCost;
+  },
+  [
+    discordUser,
+    collectionLoaded,
+    collectionLoading,
+    userCollection,
+    allCards,
+    collectionMap,
+  ],
+);
 
   const filteredDecks = useMemo(
     () =>

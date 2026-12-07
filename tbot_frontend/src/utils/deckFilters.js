@@ -1037,6 +1037,7 @@ export function getCostFilterOptions(costMin = "", costMax = "") {
 export function getSelectedCostOption(value) {
   return COST_OPTIONS.find((option) => option.value === value) ?? null;
 }
+
 export function filterDecks({
   decks = [],
   search = "",
@@ -1056,7 +1057,24 @@ export function filterDecks({
   const min = costMin === "" ? null : Number(costMin);
   const max = costMax === "" ? null : Number(costMax);
 
-  const filtered = decks.filter((deck) => {
+  const hasCostFilter = min !== null || max !== null;
+
+  if (
+    (min !== null && !Number.isFinite(min)) ||
+    (max !== null && !Number.isFinite(max))
+  ) {
+    return [];
+  }
+
+  if (
+    min !== null &&
+    max !== null &&
+    min > max
+  ) {
+    return [];
+  }
+
+  return decks.filter((deck) => {
     if (
       !matchesDeckFilters(deck, {
         search,
@@ -1074,15 +1092,15 @@ export function filterDecks({
       return false;
     }
 
-    if (
-      (min !== null && !Number.isFinite(min)) ||
-      (max !== null && !Number.isFinite(max))
-    ) {
-      return false;
+    if (!hasCostFilter) {
+      return true;
     }
 
-    if (min === null && max === null) {
-      return true;
+    if (
+      discordUser &&
+      (!collectionLoaded || collectionLoading)
+    ) {
+      return false;
     }
 
     const rawCost =
@@ -1090,7 +1108,7 @@ export function filterDecks({
         ? getDeckCost(deck)
         : deck?.cost;
 
-    if (rawCost === null || rawCost === undefined) {
+    if (rawCost === null || rawCost === undefined || rawCost === "") {
       return false;
     }
 
@@ -1104,14 +1122,12 @@ export function filterDecks({
       (min === null || cost >= min) &&
       (max === null || cost <= max)
     );
-  });
+  }).sort((a, b) => {
+    if (category.length > 1) {
+      const selectedCategories = category.map((selected) =>
+        normalizeKey(selected?.value),
+      );
 
-  if (category.length > 1) {
-    const selectedCategories = category.map((selected) =>
-      normalizeKey(selected?.value),
-    );
-
-    return [...filtered].sort((a, b) => {
       const aCategories = parseCategories(a?.category);
       const bCategories = parseCategories(b?.category);
 
@@ -1126,17 +1142,13 @@ export function filterDecks({
       if (aMatchesAll !== bMatchesAll) {
         return aMatchesAll ? -1 : 1;
       }
+    }
 
-      return 0;
-    });
-  }
+    if (archetype.length > 1) {
+      const selectedArchetypes = archetype.map((selected) =>
+        normalizeKey(selected?.value),
+      );
 
-  if (archetype.length > 1) {
-    const selectedArchetypes = archetype.map((selected) =>
-      normalizeKey(selected?.value),
-    );
-
-    return [...filtered].sort((a, b) => {
       const aArchetype = normalizeKey(a?.archetype);
       const bArchetype = normalizeKey(b?.archetype);
 
@@ -1151,12 +1163,10 @@ export function filterDecks({
       if (aMatchesAll !== bMatchesAll) {
         return aMatchesAll ? -1 : 1;
       }
+    }
 
-      return 0;
-    });
-  }
-
-  return filtered;
+    return 0;
+  });
 }
 
 

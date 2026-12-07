@@ -77,28 +77,34 @@ export const getCardSparkCost = (card) => {
   return null;
 };
 
-export const calculateDeckCost = (cardsSelected, allCards) => {
-  return (cardsSelected || []).reduce((total, selected) => {
-    const card = (Array.isArray(allCards) ? allCards : []).find(
+export const calculateDeckCost = (deckCards, allCards) => {
+  const requirements = parseDeckCardRequirements(deckCards);
+  const cards = Array.isArray(allCards) ? allCards : [];
+
+  let total = 0;
+
+  requirements.forEach((requiredQuantity, cardKey) => {
+    const card = cards.find(
       (item) =>
         normalizeCardName(
           item?.card_name ?? item?.name ?? item?.title,
-        ) === normalizeCardName(selected.value),
+        ) === cardKey,
     );
 
     if (!card) {
-      return total;
+      return;
     }
 
-    const count = Number(selected.count) || 0;
     const sparkCost = getCardSparkCost(card);
 
     if (sparkCost === null) {
-      return total;
+      return;
     }
 
-    return total + sparkCost * count;
-  }, 0);
+    total += requiredQuantity * sparkCost;
+  });
+
+  return total;
 };
 
 export const calculateRemainingDeckCost = (

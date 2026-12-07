@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 import {
   normalizeKey,
+  normalizeCardName,
   getHeroOptions,
   getCategoryOptions,
   getArchetypeOptions,
@@ -12,6 +13,8 @@ import {
   getCostFilterOptions,
   getSelectedCostOption,
 } from "../utils/deckFilters.js";
+
+import { calculateRemainingDeckCost } from "../utils/deckCost.js";
 
 function resolveSelectedOptions(values = [], options = []) {
   const optionsByValue = new Map(
@@ -41,15 +44,27 @@ function getInitialFilters(params) {
   };
 }
 
+function hasFullCollection(catalog, collectionMap) {
+  if (!Array.isArray(catalog) || catalog.length === 0) {
+    return false;
+  }
+
+  return catalog.every((card) => {
+    const key = normalizeCardName(card?.card_name ?? card?.name ?? card?.title);
+    return key && (Number(collectionMap.get(key)) || 0) >= 4;
+  });
+}
+
 export default function useDeckFilters({
   decks = [],
   allCards = [],
+  catalog = [],
+  userCollection = [],
   collectionMap = new Map(),
   collectionLoading = false,
   collectionLoaded = false,
   discordUser = null,
   authLoading = false,
-  getDeckCost = null,
 } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -63,63 +78,62 @@ export default function useDeckFilters({
   const selectedCollectionValues = filters.collection;
 
   const updateFilters = useCallback(
-  (updates) => {
-    const replace =
-      Object.keys(updates).length === 1 && "search" in updates;
+    (updates) => {
+      const replace = Object.keys(updates).length === 1 && "search" in updates;
 
-    const nextFilters = {
-      ...filtersRef.current,
-      ...updates,
-    };
+      const nextFilters = {
+        ...filtersRef.current,
+        ...updates,
+      };
 
-    filtersRef.current = nextFilters;
-    setFilters(nextFilters);
+      filtersRef.current = nextFilters;
+      setFilters(nextFilters);
 
-    setSearchParams(
-      (currentParams) => {
-        const params = new URLSearchParams(currentParams);
+      setSearchParams(
+        (currentParams) => {
+          const params = new URLSearchParams(currentParams);
 
-        const filterKeys = [
-          "search",
-          "side",
-          "cost_min",
-          "cost_max",
-          "hero",
-          "category",
-          "archetype",
-          "collection",
-        ];
+          const filterKeys = [
+            "search",
+            "side",
+            "cost_min",
+            "cost_max",
+            "hero",
+            "category",
+            "archetype",
+            "collection",
+          ];
 
-        filterKeys.forEach((key) => {
-          params.delete(key);
+          filterKeys.forEach((key) => {
+            params.delete(key);
 
-          const value = nextFilters[key];
-          const values = Array.isArray(value) ? value : [value];
+            const value = nextFilters[key];
+            const values = Array.isArray(value) ? value : [value];
 
-          values.forEach((item) => {
-            const paramValue =
-              item && typeof item === "object" ? item.value : item;
+            values.forEach((item) => {
+              const paramValue =
+                item && typeof item === "object" ? item.value : item;
 
-            if (
-              paramValue === null ||
-              paramValue === undefined ||
-              paramValue === "" ||
-              (key === "side" && paramValue === "All")
-            ) {
-              return;
-            }
+              if (
+                paramValue === null ||
+                paramValue === undefined ||
+                paramValue === "" ||
+                (key === "side" && paramValue === "All")
+              ) {
+                return;
+              }
 
-            params.append(key, String(paramValue));
+              params.append(key, String(paramValue));
+            });
           });
-        });
 
-        return params;
-      },
-      { replace },
-    );
-  },
-  [setSearchParams],
-);
+          return params;
+        },
+        { replace },
+      );
+    },
+    [setSearchParams],
+  );
 
   const setSearch = useCallback(
     (value) => updateFilters({ search: value }),
@@ -222,6 +236,68 @@ export default function useDeckFilters({
         authLoading,
       ],
     );
+
+  const collectionDebug = useMemo(() => {
+    const cards = Array.isArray(catalog) ? catalog : [];
+
+    const missing = cards
+      .map((card) => {
+        const key = normalizeCardName(
+          card?.card_name ?? card?.name ?? card?.title,
+        );
+
+        const owned = Number(collectionMap.get(key)) || 0;
+
+        return {
+          name: card?.card_name ?? card?.name ?? card?.title,
+          key,
+          owned,
+        };
+      })
+      .filter((card) => !card.key || card.owned < 4);
+
+    return {
+      catalogLength: cards.length,
+      collectionMapSize: collectionMap.size,
+      fullCollection: cards.length > 0 && missing.length === 0,
+      missingCount: missing.length,
+      firstMissing: missing.slice(0, 10),
+    };
+  }, [catalog, collectionMap]);
+
+  console.log("COLLECTION DEBUG", collectionDebug);
+
+  const fullCollection =
+    Boolean(discordUser) &&
+    collectionLoaded &&
+    !collectionLoading &&
+    collectionDebug.fullCollection;
+
+  const getDeckCost = useCallback(
+    (deck) => {
+      if (!discordUser) {
+        return Number(deck?.cost) || 0;
+      }
+
+      if (!collectionLoaded || collectionLoading) {
+        return null;
+      }
+
+      if (fullCollection) {
+        return Number(deck?.cost) || 0;
+      }
+
+      return calculateRemainingDeckCost(deck?.cards, userCollection, allCards);
+    },
+    [
+      discordUser,
+      collectionLoaded,
+      collectionLoading,
+      fullCollection,
+      userCollection,
+      allCards,
+    ],
+  );
 
   const filteredDecks = useMemo(
     () =>

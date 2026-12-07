@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import DeckCard from "../../components/modals/deckComponent.jsx";
-import FilterDropdown from "../../components/filterDropdown.jsx";
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 import Footer from "../../components/footer.jsx";
 
 import {
@@ -10,14 +11,7 @@ import {
   getApiErrorMessage,
 } from "../../utils/api.js";
 
-import {
-  getHeroOptions,
-  getCategoryOptions,
-  getArchetypeOptions,
-  normalizeSide,
-  sortDecks,
-  filterDecks,
-} from "../../utils/deckFilters.js";
+import { sortDecks } from "../../utils/deckFilters.js";
 
 import "../../css/decklists.css";
 import "../../css/loading.css";
@@ -25,13 +19,6 @@ import "../../css/loading.css";
 function AdminDecklists() {
   const [decks, setDecks] = useState([]);
   const [allCards, setAllCards] = useState([]);
-
-  const [search, setSearch] = useState("");
-  const [side, setSide] = useState("All");
-  const [hero, setHero] = useState([]);
-  const [category, setCategory] = useState([]);
-  const [archetype, setArchetype] = useState([]);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cardsError, setCardsError] = useState("");
@@ -56,16 +43,13 @@ function AdminDecklists() {
       setLoading(true);
       setError("");
 
-      const response = await fetch(
-        `${API_BASE_URL}/tbotapp/admin/decklists/`,
-        {
-          method: "GET",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-          },
+      const response = await fetch(`${API_BASE_URL}/tbotapp/admin/decklists/`, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
         },
-      );
+      });
 
       if (!response.ok) {
         if (response.status === 401) {
@@ -167,58 +151,34 @@ function AdminDecklists() {
     };
   }, []);
 
-  const sideFilteredDecks = useMemo(() => {
-    if (side === "All") {
-      return decks;
-    }
-
-    const selectedSide = normalizeSide(side);
-
-    return decks.filter((deck) => normalizeSide(deck?.side) === selectedSide);
-  }, [decks, side]);
-
-  const heroOptions = useMemo(
-    () => getHeroOptions(sideFilteredDecks, allCards),
-    [sideFilteredDecks, allCards],
-  );
-
-  const categoryOptions = useMemo(
-    () => getCategoryOptions(sideFilteredDecks),
-    [sideFilteredDecks],
-  );
-
-  const archetypeOptions = useMemo(
-    () => getArchetypeOptions(sideFilteredDecks),
-    [sideFilteredDecks],
-  );
-
   const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
 
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-      }),
-    [sortedDecks, search, side, hero, category, archetype],
-  );
-
-  const clearFilters = () => {
-    setSearch("");
-    setHero([]);
-    setCategory([]);
-    setArchetype([]);
-  };
-
-  const handleSideChange = (newSide) => {
-    setSide(newSide);
-    clearFilters();
-  };
-
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+  });
   const handleEdit = async (deck, form) => {
     const deckId = deck?.deckid ?? deck?.deckID ?? deck?.id;
 
@@ -468,8 +428,8 @@ function AdminDecklists() {
       const csrfToken = await ensureCsrfToken();
 
       const deleteUrl =
-  `${API_BASE_URL}/tbotapp/admin/decklists/` +
-  `${encodeURIComponent(deckId)}/delete/`;
+        `${API_BASE_URL}/tbotapp/admin/decklists/` +
+        `${encodeURIComponent(deckId)}/delete/`;
 
       const response = await fetch(deleteUrl, {
         method: "DELETE",
@@ -637,46 +597,26 @@ function AdminDecklists() {
             />
           </div>
 
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
-        </div>
+         <DeckFilterControls
+  className="admin-decklist-filters"
+  heroOptions={heroOptions}
+  hero={hero}
+  setHero={setHero}
+  categoryOptions={categoryOptions}
+  category={category}
+  setCategory={setCategory}
+  archetypeOptions={archetypeOptions}
+  archetype={archetype}
+  setArchetype={setArchetype}
+  minOptions={minOptions}
+  maxOptions={maxOptions}
+  selectedCostMin={selectedCostMin}
+  selectedCostMax={selectedCostMax}
+  setCostMin={setCostMin}
+  setCostMax={setCostMax}
+  clearFilters={clearFilters}
+/>
+</div>
 
         {!error && (
           <p className="results-count">

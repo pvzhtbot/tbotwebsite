@@ -224,7 +224,9 @@
   z-index: 20;
   overflow: visible;
 }
-
+.filters.missing-deck-filters {
+  grid-template-columns: repeat(7, minmax(0, 1fr)) auto;
+}
 .select-wrapper {
   position: relative;
   overflow: visible;
@@ -404,7 +406,9 @@
   .deck-content {
     padding: 30px;
   }
-
+  .filters.missing-deck-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .deck-card {
     padding: 16px;
   }
@@ -437,7 +441,9 @@
     grid-template-columns: 1fr;
     width: 100%;
   }
-
+  .filters.missing-deck-filters {
+    grid-template-columns: 1fr;
+  }
   .select-wrapper {
     width: 100%;
     min-width: 0;

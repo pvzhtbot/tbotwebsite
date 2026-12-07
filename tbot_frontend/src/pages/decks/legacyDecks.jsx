@@ -1,33 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 
 import DeckCard from "../../components/modals/deckComponent.jsx";
-import { useSearchParams } from "react-router-dom";
-import FilterDropdown from "../../components/filterDropdown.jsx";
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
 import RandomDeckButton from "../../components/decks/randomDeckButton.jsx";
 import Navbar from "../../components/navbar.jsx";
-
 import Footer from "../../components/footer.jsx";
-
 import Seo from "../../components/seo.jsx";
-
 import useTemporaryMessage from "../../utils/useTemporaryMessage.js";
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 
-import {
-  normalizeKey,
-  getHeroOptions,
-  getCategoryOptions,
-  getArchetypeOptions,
-  COLLECTION_OPTIONS,
-  sortDecks,
-  buildCollectionMap,
-  getFilterOptions,
-  filterDecks,
-} from "../../utils/deckFilters.js";
+import { sortDecks, buildCollectionMap } from "../../utils/deckFilters.js";
 
 import "../../css/decklists.css";
-
 import "../../css/navbar.css";
-
 import "../../css/loading.css";
 
 import { API_BASE_URL } from "../../utils/api.js";
@@ -68,6 +53,7 @@ function writeSessionCache(key, value) {
     console.warn(`Unable to write session cache "${key}":`, error);
   }
 }
+
 function LegacyDeckResults({
   error,
   filteredDecks,
@@ -130,6 +116,7 @@ function LegacyDeckResults({
     </>
   );
 }
+
 function LegacyDecksPage() {
   const initialDecks = readSessionCache(STORAGE_KEYS.decks, []);
   const initialDeckCount = readSessionCache(STORAGE_KEYS.deckCount, null);
@@ -145,56 +132,6 @@ function LegacyDecksPage() {
     Number.isFinite(Number(initialDeckCount)) ? Number(initialDeckCount) : 0,
   );
 
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const search = searchParams.get("search") || "";
-  const side = searchParams.get("side") || "All";
-
-  const selectedHeroValues = searchParams.getAll("hero");
-  const selectedCategoryValues = searchParams.getAll("category");
-  const selectedArchetypeValues = searchParams.getAll("archetype");
-  const selectedCollectionValues = searchParams.getAll("collection");
-
-  const updateFilters = (updates) => {
-    const replace = Object.keys(updates).length === 1 && "search" in updates;
-
-    setSearchParams(
-      (currentParams) => {
-        const nextParams = new URLSearchParams(currentParams);
-
-        Object.entries(updates).forEach(([key, value]) => {
-          nextParams.delete(key);
-
-          const values = Array.isArray(value) ? value : [value];
-
-          values.forEach((item) => {
-            const paramValue =
-              item && typeof item === "object" ? item.value : item;
-
-            if (
-              paramValue === null ||
-              paramValue === undefined ||
-              paramValue === "" ||
-              (key === "side" && paramValue === "All")
-            ) {
-              return;
-            }
-
-            nextParams.append(key, String(paramValue));
-          });
-        });
-
-        return nextParams;
-      },
-      { replace },
-    );
-  };
-
-  const setSearch = (value) => updateFilters({ search: value });
-  const setHero = (value) => updateFilters({ hero: value });
-  const setCategory = (value) => updateFilters({ category: value });
-  const setArchetype = (value) => updateFilters({ archetype: value });
-  const setCollectionFilter = (value) => updateFilters({ collection: value });
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [collectionCards, setCollectionCards] = useState([]);
 
@@ -207,6 +144,12 @@ function LegacyDecksPage() {
 
   const { visible: collectionLoginMessage, show: showCollectionLoginMessage } =
     useTemporaryMessage(4000);
+
+  const [randomSelection, setRandomSelection] = useState({
+    deckKey: null,
+    version: 0,
+  });
+
   const getResponseErrorMessage = async (response, prefix) => {
     let message = `${prefix} ${response.status}`;
 
@@ -234,6 +177,7 @@ function LegacyDecksPage() {
 
     return [];
   };
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -477,124 +421,39 @@ function LegacyDecksPage() {
   }, [collectionCards, isAuthenticated]);
 
   const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
-  const baseHeroOptions = useMemo(
-    () => getHeroOptions(sortedDecks, allCards),
-    [sortedDecks, allCards],
-  );
 
-  const baseCategoryOptions = useMemo(
-    () => getCategoryOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const baseArchetypeOptions = useMemo(
-    () => getArchetypeOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const resolveSelectedOptions = (values, options) => {
-    const optionsByValue = new Map(
-      options.map((option) => [normalizeKey(option.value), option]),
-    );
-
-    return values
-      .map((value) => optionsByValue.get(normalizeKey(value)))
-      .filter(Boolean);
-  };
-
-  const hero = resolveSelectedOptions(selectedHeroValues, baseHeroOptions);
-  const category = resolveSelectedOptions(
-    selectedCategoryValues,
-    baseCategoryOptions,
-  );
-  const archetype = resolveSelectedOptions(
-    selectedArchetypeValues,
-    baseArchetypeOptions,
-  );
-  const collectionFilter = resolveSelectedOptions(
-    selectedCollectionValues,
-    COLLECTION_OPTIONS,
-  );
-  const { heroOptions, categoryOptions, archetypeOptions, collectionOptions } =
-    useMemo(
-      () =>
-        getFilterOptions({
-          decks: sortedDecks,
-          allCards,
-          search,
-          side,
-          hero,
-          category,
-          archetype,
-          collection: collectionFilter,
-          collectionMap,
-          collectionLoading: false,
-          collectionLoaded: isAuthenticated,
-          discordUser: isAuthenticated ? {} : null,
-          authLoading: false,
-        }),
-      [
-        sortedDecks,
-        allCards,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collectionFilter,
-        collectionMap,
-        isAuthenticated,
-      ],
-    );
-
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection: collectionFilter,
-        collectionMap,
-        collectionLoading: false,
-        collectionLoaded: isAuthenticated,
-        discordUser: isAuthenticated ? {} : null,
-      }),
-    [
-      sortedDecks,
-      search,
-      side,
-      hero,
-      category,
-      archetype,
-      collectionFilter,
-      collectionMap,
-      isAuthenticated,
-    ],
-  );
-
-  const clearFilters = () => {
-    updateFilters({
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
-
-  const handleSideChange = (newSide) => {
-    updateFilters({
-      side: newSide,
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    collection: collectionFilter,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    collectionOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCollection: setCollectionFilter,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+    collectionMap,
+    collectionLoaded: isAuthenticated,
+    discordUser: isAuthenticated ? {} : null,
+  });
 
   const handleCollectionChange = (value) => {
     if (!isAuthenticated) {
@@ -604,10 +463,6 @@ function LegacyDecksPage() {
 
     setCollectionFilter(value);
   };
-  const [randomSelection, setRandomSelection] = useState({
-    deckKey: null,
-    version: 0,
-  });
 
   const handleRandomDeck = (deck) => {
     const deckKey =
@@ -622,12 +477,14 @@ function LegacyDecksPage() {
       version: current.version + 1,
     }));
   };
+
   const handleRandomDeckOpened = () => {
     setRandomSelection((current) => ({
       ...current,
       deckKey: null,
     }));
   };
+
   if (loading) {
     return (
       <div className="loading-page">
@@ -666,6 +523,7 @@ function LegacyDecksPage() {
             src="https://cdn.pvzhtbot.com/art/airheadz/legacy_deck_banner.webp"
             alt="legacy Deck Banner"
           />
+
           <div className="tabs">
             <button
               type="button"
@@ -710,6 +568,7 @@ function LegacyDecksPage() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
+
           <div className="random-deck-toolbar">
             <RandomDeckButton
               decks={filteredDecks}
@@ -717,58 +576,30 @@ function LegacyDecksPage() {
               onSelectDeck={handleRandomDeck}
             />
           </div>
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
 
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Collection"
-                options={collectionOptions}
-                value={collectionFilter}
-                onChange={handleCollectionChange}
-                multi
-                requiresAuth
-                isAuthenticated={isAuthenticated}
-                onAuthRequired={showCollectionLoginMessage}
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
+          <DeckFilterControls
+            heroOptions={heroOptions}
+            hero={hero}
+            setHero={setHero}
+            categoryOptions={categoryOptions}
+            category={category}
+            setCategory={setCategory}
+            archetypeOptions={archetypeOptions}
+            archetype={archetype}
+            setArchetype={setArchetype}
+            collectionOptions={collectionOptions}
+            collection={collectionFilter}
+            onCollectionChange={handleCollectionChange}
+            isAuthenticated={isAuthenticated}
+            onAuthRequired={showCollectionLoginMessage}
+            minOptions={minOptions}
+            maxOptions={maxOptions}
+            selectedCostMin={selectedCostMin}
+            selectedCostMax={selectedCostMax}
+            setCostMin={setCostMin}
+            setCostMax={setCostMax}
+            clearFilters={clearFilters}
+          />
 
           {collectionLoginMessage && (
             <div className="collection-login-message">

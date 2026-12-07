@@ -4,17 +4,12 @@ import { Link } from "react-router-dom";
 
 import DeckCard from "../../components/modals/deckComponent.jsx";
 
-import FilterDropdown from "../../components/filterDropdown.jsx";
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 
 import Footer from "../../components/footer.jsx";
 
-import {
-  getHeroOptions,
-  getCategoryOptions,
-  getArchetypeOptions,
-  filterDecks,
-  sortDecks,
-} from "../../utils/deckFilters.js";
+import { sortDecks } from "../../utils/deckFilters.js";
 
 import "../../css/admin/adminDecklists.css";
 
@@ -32,11 +27,6 @@ function AdminLegacyDecks() {
   const [decks, setDecks] = useState([]);
   const [allCards, setAllCards] = useState([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [side, setSide] = useState("All");
-  const [hero, setHero] = useState([]);
-  const [category, setCategory] = useState([]);
-  const [archetype, setArchetype] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cardsError, setCardsError] = useState("");
@@ -173,56 +163,32 @@ function AdminLegacyDecks() {
 
   const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
 
-  const filterOptions = useMemo(
-    () => ({
-      search,
-      side,
-      hero,
-      category,
-      archetype,
-    }),
-    [search, side, hero, category, archetype],
-  );
-
-  const heroOptions = useMemo(
-    () => getHeroOptions(sortedDecks, filterOptions),
-    [sortedDecks, filterOptions],
-  );
-
-  const categoryOptions = useMemo(
-    () => getCategoryOptions(sortedDecks, filterOptions),
-    [sortedDecks, filterOptions],
-  );
-
-  const archetypeOptions = useMemo(
-    () => getArchetypeOptions(sortedDecks, filterOptions),
-    [sortedDecks, filterOptions],
-  );
-
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-      }),
-    [sortedDecks, search, side, hero, category, archetype],
-  );
-
-  const clearFilters = () => {
-    setSearch("");
-    setHero([]);
-    setCategory([]);
-    setArchetype([]);
-  };
-
-  const handleSideChange = (newSide) => {
-    setSide(newSide);
-    clearFilters();
-  };
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+  });
 
   const handleSave = async (deck, form) => {
     const deckId = deck.deckid ?? deck.deckID ?? deck.id;
@@ -563,45 +529,25 @@ function AdminLegacyDecks() {
             />
           </div>
 
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
+          <DeckFilterControls
+            className="admin-legacy-deck-filters"
+            heroOptions={heroOptions}
+            hero={hero}
+            setHero={setHero}
+            categoryOptions={categoryOptions}
+            category={category}
+            setCategory={setCategory}
+            archetypeOptions={archetypeOptions}
+            archetype={archetype}
+            setArchetype={setArchetype}
+            minOptions={minOptions}
+            maxOptions={maxOptions}
+            selectedCostMin={selectedCostMin}
+            selectedCostMax={selectedCostMax}
+            setCostMin={setCostMin}
+            setCostMax={setCostMax}
+            clearFilters={clearFilters}
+          />
         </div>
 
         {!error && (

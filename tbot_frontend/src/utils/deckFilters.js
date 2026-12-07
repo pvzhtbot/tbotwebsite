@@ -240,7 +240,7 @@ export function parseDeckCardRequirements(value) {
 
     if (
       digitStart === trimmed.length ||
-      markerIndex <= lastSpace + 1 ||
+      markerIndex < lastSpace + 1 ||
       (trimmed[markerIndex] !== "x" && trimmed[markerIndex] !== "X")
     ) {
       return { cardName: rawCard, quantity: 1 };
@@ -1014,6 +1014,29 @@ export function getCollectionOptions(
   });
 }
 
+
+export const COST_OPTIONS = [
+  1000, 2000, 3000, 4000, 5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000,
+  45000, 50000, 60000, 70000, 80000, 90000, 100000, 105000,
+].map((cost) => ({
+  value: String(cost),
+  label: cost.toLocaleString(),
+}));
+
+export function getCostFilterOptions(costMin = "", costMax = "") {
+  return {
+    minOptions: COST_OPTIONS.filter(
+      (option) => !costMax || Number(option.value) < Number(costMax),
+    ),
+    maxOptions: COST_OPTIONS.filter(
+      (option) => !costMin || Number(option.value) > Number(costMin),
+    ),
+  };
+}
+
+export function getSelectedCostOption(value) {
+  return COST_OPTIONS.find((option) => option.value === value) ?? null;
+}
 export function filterDecks({
   decks = [],
   search = "",
@@ -1026,21 +1049,62 @@ export function filterDecks({
   collectionLoading = false,
   collectionLoaded = false,
   discordUser = null,
+  costMin = "",
+  costMax = "",
+  getDeckCost = null,
 } = {}) {
-  const filtered = decks.filter((deck) =>
-    matchesDeckFilters(deck, {
-      search,
-      side,
-      hero,
-      category,
-      archetype,
-      collection,
-      collectionMap,
-      collectionLoading,
-      collectionLoaded,
-      discordUser,
-    }),
-  );
+  const min = costMin === "" ? null : Number(costMin);
+  const max = costMax === "" ? null : Number(costMax);
+
+  const filtered = decks.filter((deck) => {
+    if (
+      !matchesDeckFilters(deck, {
+        search,
+        side,
+        hero,
+        category,
+        archetype,
+        collection,
+        collectionMap,
+        collectionLoading,
+        collectionLoaded,
+        discordUser,
+      })
+    ) {
+      return false;
+    }
+
+    if (
+      (min !== null && !Number.isFinite(min)) ||
+      (max !== null && !Number.isFinite(max))
+    ) {
+      return false;
+    }
+
+    if (min === null && max === null) {
+      return true;
+    }
+
+    const rawCost =
+      typeof getDeckCost === "function"
+        ? getDeckCost(deck)
+        : deck?.cost;
+
+    if (rawCost === null || rawCost === undefined) {
+      return false;
+    }
+
+    const cost = Number(rawCost);
+
+    if (!Number.isFinite(cost)) {
+      return false;
+    }
+
+    return (
+      (min === null || cost >= min) &&
+      (max === null || cost <= max)
+    );
+  });
 
   if (category.length > 1) {
     const selectedCategories = category.map((selected) =>
@@ -1094,6 +1158,7 @@ export function filterDecks({
 
   return filtered;
 }
+
 
 export function getFilterOptions({
   decks = [],

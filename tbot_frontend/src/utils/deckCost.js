@@ -1,4 +1,8 @@
-import { normalizeCardName } from "./deckFilters";
+import {
+  normalizeCardName,
+  buildCollectionMap,
+  parseDeckCardRequirements,
+} from "./deckFilters";
 
 export const CARD_SPARK_COSTS = {
   "Exploding Fruitcake": 2000,
@@ -95,4 +99,45 @@ export const calculateDeckCost = (cardsSelected, allCards) => {
 
     return total + sparkCost * count;
   }, 0);
+};
+
+export const calculateRemainingDeckCost = (
+  deckCards,
+  userCollection,
+  allCards,
+) => {
+  const requirements = parseDeckCardRequirements(deckCards);
+  const collectionMap = buildCollectionMap(userCollection);
+  const cards = Array.isArray(allCards) ? allCards : [];
+
+  let total = 0;
+
+  requirements.forEach((requiredQuantity, cardKey) => {
+    const card = cards.find(
+      (item) =>
+        normalizeCardName(
+          item?.card_name ?? item?.name ?? item?.title,
+        ) === cardKey,
+    );
+
+    if (!card) {
+      return;
+    }
+
+    const ownedQuantity = Number(collectionMap.get(cardKey)) || 0;
+    const missingQuantity = Math.max(
+      0,
+      requiredQuantity - ownedQuantity,
+    );
+
+    const sparkCost = getCardSparkCost(card);
+
+    if (sparkCost === null) {
+      return;
+    }
+
+    total += missingQuantity * sparkCost;
+  });
+
+  return total;
 };

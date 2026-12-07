@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 
 import DeckCard from "../../components/modals/deckComponent.jsx";
 
-import FilterDropdown from "../../components/filterDropdown.jsx";
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
 
 import Footer from "../../components/footer.jsx";
 
@@ -20,22 +20,13 @@ import {
   getApiErrorMessage,
 } from "../../utils/api.js";
 
-import {
-  normalizeText,
-  sortDecks,
-  getFilterOptions,
-  filterDecks,
-} from "../../utils/deckFilters.js";
+import { normalizeText, sortDecks } from "../../utils/deckFilters.js";
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 
 function UserDeckManager() {
   const navigate = useNavigate();
 
   const [decks, setDecks] = useState([]);
-  const [search, setSearch] = useState("");
-  const [side, setSide] = useState("All");
-  const [hero, setHero] = useState([]);
-  const [category, setCategory] = useState([]);
-  const [archetype, setArchetype] = useState([]);
   const [allCards, setAllCards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -206,55 +197,42 @@ function UserDeckManager() {
 
   const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
 
-  const { heroOptions, categoryOptions, archetypeOptions } = useMemo(
-    () =>
-      getFilterOptions({
-        decks: sortedDecks,
-        allCards,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection: null,
-        collectionMap: null,
-        collectionLoading: false,
-        collectionLoaded: false,
-        discordUser: null,
-        authLoading: false,
-      }),
-    [sortedDecks, allCards, search, side, hero, category, archetype],
-  );
+  const collectionMap = useMemo(() => new Map(), []);
 
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection: null,
-        collectionMap: null,
-        collectionLoading: false,
-        collectionLoaded: false,
-        discordUser: null,
-      }),
-    [sortedDecks, search, side, hero, category, archetype],
-  );
+  const getDeckCost = useCallback((deck) => Number(deck.cost) || 0, []);
 
-  const clearFilters = () => {
-    setSearch("");
-    setHero([]);
-    setCategory([]);
-    setArchetype([]);
-  };
-
-  const handleSideChange = (newSide) => {
-    setSide(newSide);
-    clearFilters();
-  };
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+    collectionMap,
+    collectionLoading: false,
+    collectionLoaded: false,
+    discordUser: null,
+    authLoading: false,
+    getDeckCost,
+  });
 
   const handleAdd = async (form) => {
     setError("");
@@ -680,47 +658,25 @@ function UserDeckManager() {
             />
           </div>
 
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
+          <DeckFilterControls
+            heroOptions={heroOptions}
+            hero={hero}
+            setHero={setHero}
+            categoryOptions={categoryOptions}
+            category={category}
+            setCategory={setCategory}
+            archetypeOptions={archetypeOptions}
+            archetype={archetype}
+            setArchetype={setArchetype}
+            minOptions={minOptions}
+            maxOptions={maxOptions}
+            selectedCostMin={selectedCostMin}
+            selectedCostMax={selectedCostMax}
+            setCostMin={setCostMin}
+            setCostMax={setCostMax}
+            clearFilters={clearFilters}
+          />
         </div>
-
         <div className="user-decklists-results-bar">
           <p className="results-count">
             Showing {filteredDecks.length} of {decks.length} decks

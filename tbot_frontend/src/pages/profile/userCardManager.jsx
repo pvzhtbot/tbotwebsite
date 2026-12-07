@@ -8,7 +8,8 @@ import CollectionCard from "../../components/cardmanager/CollectionCard.jsx";
 import DeckCard from "../../components/modals/deckComponent.jsx";
 import FilterDropdown from "../../components/filterDropdown.jsx";
 import Seo from "../../components/seo.jsx";
-
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 import "../../css/cardInfo.css";
 import "../../css/profile/cardManager.css";
 import "../../css/decklists.css";
@@ -30,9 +31,7 @@ import {
 import {
   normalizeSide,
   buildCollectionMap,
-  getFilterOptions,
   sortDecks,
-  filterDecks,
   getDeckKey,
   normalizeKey,
   getDeckCollectionStatus,
@@ -223,13 +222,24 @@ const MissingDeckBrowser = ({
   setDeckSearch,
   deckPageValue,
   setDeckPage,
-  missingDeckFilterOptions,
+  heroOptions,
   deckHero,
   setDeckHero,
+  categoryOptions,
   deckCategory,
   setDeckCategory,
+  archetypeOptions,
   deckArchetype,
   setDeckArchetype,
+  collectionOptions,
+  deckCollection,
+  setDeckCollection,
+  minOptions,
+  maxOptions,
+  selectedCostMin,
+  selectedCostMax,
+  setCostMin,
+  setCostMax,
   clearDeckFilters,
   loading,
   discordUser,
@@ -301,64 +311,49 @@ const MissingDeckBrowser = ({
           />
         </div>
 
-        <div className="filters">
-          <div className="select-wrapper">
-            <FilterDropdown
-              label="Page"
-              options={[
-                { value: "All", label: "All Pages" },
-                { value: "Main Decks", label: "Main Decks" },
-                { value: "Legacy Decks", label: "Legacy Decks" },
-                { value: "Public Decks", label: "Public Decks" },
-              ]}
-              value={deckPageValue}
-              onChange={(value) => {
-                const selected = Array.isArray(value) ? value[0] : value;
-                setDeckPage(selected?.value || "All");
-              }}
-            />
-          </div>
-
-          <div className="select-wrapper">
-            <FilterDropdown
-              label="Hero"
-              options={missingDeckFilterOptions.heroOptions}
-              value={deckHero}
-              onChange={setDeckHero}
-              multi
-            />
-          </div>
-
-          <div className="select-wrapper">
-            <FilterDropdown
-              label="Category"
-              options={missingDeckFilterOptions.categoryOptions}
-              value={deckCategory}
-              onChange={setDeckCategory}
-              multi
-            />
-          </div>
-
-          <div className="select-wrapper archetype-select-wrapper">
-            <FilterDropdown
-              label="Archetype"
-              options={missingDeckFilterOptions.archetypeOptions}
-              value={deckArchetype}
-              onChange={setDeckArchetype}
-              multi
-            />
-          </div>
-
-          <button
-            type="button"
-            className="clear-filter-btn"
-            onClick={clearDeckFilters}
-          >
-            Clear
-          </button>
-        </div>
+        <DeckFilterControls
+          className="missing-deck-filters"
+          extraFilters={
+            <div className="select-wrapper">
+              <FilterDropdown
+                label="Page"
+                options={[
+                  { value: "All", label: "All Pages" },
+                  { value: "Main Decks", label: "Main Decks" },
+                  { value: "Legacy Decks", label: "Legacy Decks" },
+                  { value: "Public Decks", label: "Public Decks" },
+                ]}
+                value={deckPageValue}
+                onChange={(value) => {
+                  const selected = Array.isArray(value) ? value[0] : value;
+                  setDeckPage(selected?.value || "All");
+                }}
+              />
+            </div>
+          }
+          heroOptions={heroOptions}
+          hero={deckHero}
+          setHero={setDeckHero}
+          categoryOptions={categoryOptions}
+          category={deckCategory}
+          setCategory={setDeckCategory}
+          archetypeOptions={archetypeOptions}
+          archetype={deckArchetype}
+          setArchetype={setDeckArchetype}
+          collectionOptions={collectionOptions}
+          collection={deckCollection}
+          onCollectionChange={setDeckCollection}
+          isAuthenticated={!authLoading && Boolean(discordUser)}
+          onAuthRequired={() => {}}
+          minOptions={minOptions}
+          maxOptions={maxOptions}
+          selectedCostMin={selectedCostMin}
+          selectedCostMax={selectedCostMax}
+          setCostMin={setCostMin}
+          setCostMax={setCostMax}
+          clearFilters={clearDeckFilters}
+        />
       </div>
-
       {loading && discordUser && (
         <p className="results-count">Loading your collection...</p>
       )}
@@ -408,13 +403,6 @@ const UserCardManager = () => {
   const [sourceDecks, setSourceDecks] = useState([]);
   const [missingDecksLoading, setMissingDecksLoading] = useState(true);
   const [missingDecksError, setMissingDecksError] = useState("");
-
-  const [deckSearch, setDeckSearch] = useState("");
-  const [deckSide, setDeckSide] = useState("All");
-  const [deckHero, setDeckHero] = useState([]);
-  const [deckCategory, setDeckCategory] = useState([]);
-  const [deckArchetype, setDeckArchetype] = useState([]);
-  const [deckCollection, setDeckCollection] = useState(null);
   const [deckPage, setDeckPage] = useState("All");
 
   const loadCollection = useCallback(async () => {
@@ -895,69 +883,40 @@ const UserCardManager = () => {
     [sortedMissingDecks, deckPage],
   );
 
-  const missingDeckFilterOptions = useMemo(
-    () =>
-      getFilterOptions({
-        decks: pageFilteredMissingDecks,
-        allCards,
-        search: deckSearch,
-        side: deckSide,
-        hero: deckHero,
-        category: deckCategory,
-        archetype: deckArchetype,
-        collection: deckCollection,
-        collectionMap,
-        collectionLoading: loading,
-        collectionLoaded,
-        discordUser,
-        authLoading,
-      }),
-    [
-      pageFilteredMissingDecks,
-      allCards,
-      deckSearch,
-      deckSide,
-      deckHero,
-      deckCategory,
-      deckArchetype,
-      deckCollection,
-      collectionMap,
-      loading,
-      collectionLoaded,
-      discordUser,
-      authLoading,
-    ],
-  );
-
-  const filteredMissingDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: pageFilteredMissingDecks,
-        search: deckSearch,
-        side: deckSide,
-        hero: deckHero,
-        category: deckCategory,
-        archetype: deckArchetype,
-        collection: deckCollection,
-        collectionMap,
-        collectionLoading: loading,
-        collectionLoaded,
-        discordUser,
-      }),
-    [
-      pageFilteredMissingDecks,
-      deckSearch,
-      deckSide,
-      deckHero,
-      deckCategory,
-      deckArchetype,
-      deckCollection,
-      collectionMap,
-      loading,
-      collectionLoaded,
-      discordUser,
-    ],
-  );
+  const {
+    search: deckSearch,
+    side: deckSide,
+    hero: deckHero,
+    category: deckCategory,
+    archetype: deckArchetype,
+    collection: deckCollection,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    collectionOptions,
+    filteredDecks: filteredMissingDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch: setDeckSearch,
+    setHero: setDeckHero,
+    setCategory: setDeckCategory,
+    setArchetype: setDeckArchetype,
+    setCollection: setDeckCollection,
+    setCostMin,
+    setCostMax,
+    clearFilters: clearDeckFilters,
+    handleSideChange: handleDeckSideChange,
+  } = useDeckFilters({
+    decks: pageFilteredMissingDecks,
+    allCards,
+    collectionMap,
+    collectionLoading: loading,
+    collectionLoaded,
+    discordUser,
+    authLoading,
+  });
 
   const clearMessages = () => {
     setError("");
@@ -972,20 +931,6 @@ const UserCardManager = () => {
     setCollectionCost([]);
     setCollectionSet([]);
     setCollectionRarity([]);
-  };
-
-  const clearDeckFilters = () => {
-    setDeckSearch("");
-    setDeckPage("All");
-    setDeckHero([]);
-    setDeckCategory([]);
-    setDeckArchetype([]);
-    setDeckCollection(null);
-  };
-
-  const handleDeckSideChange = (newSide) => {
-    setDeckSide(newSide);
-    clearDeckFilters();
   };
 
   const openAddModal = () => {
@@ -1211,13 +1156,24 @@ const UserCardManager = () => {
                 setDeckSearch={setDeckSearch}
                 deckPageValue={deckPageValue}
                 setDeckPage={setDeckPage}
-                missingDeckFilterOptions={missingDeckFilterOptions}
+                heroOptions={heroOptions}
                 deckHero={deckHero}
                 setDeckHero={setDeckHero}
+                categoryOptions={categoryOptions}
                 deckCategory={deckCategory}
                 setDeckCategory={setDeckCategory}
+                archetypeOptions={archetypeOptions}
                 deckArchetype={deckArchetype}
                 setDeckArchetype={setDeckArchetype}
+                collectionOptions={collectionOptions}
+                deckCollection={deckCollection}
+                setDeckCollection={setDeckCollection}
+                minOptions={minOptions}
+                maxOptions={maxOptions}
+                selectedCostMin={selectedCostMin}
+                selectedCostMax={selectedCostMax}
+                setCostMin={setCostMin}
+                setCostMax={setCostMax}
                 clearDeckFilters={clearDeckFilters}
                 loading={loading}
                 discordUser={discordUser}

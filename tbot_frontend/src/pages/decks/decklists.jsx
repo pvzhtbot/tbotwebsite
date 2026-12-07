@@ -1,33 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import DeckCard from "../../components/modals/deckComponent.jsx";
 import RandomDeckButton from "../../components/decks/randomDeckButton.jsx";
-import FilterDropdown from "../../components/filterDropdown.jsx";
-
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
+import { calculateRemainingDeckCost } from "../../utils/deckCost.js";
 import Navbar from "../../components/navbar.jsx";
-
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 import Footer from "../../components/footer.jsx";
 import Seo from "../../components/seo.jsx";
 import useTemporaryMessage from "../../utils/useTemporaryMessage.js";
 
 import {
-  normalizeKey,
   normalizeSide,
   buildCollectionMap,
-  getFilterOptions,
-  getHeroOptions,
-  getCategoryOptions,
-  getArchetypeOptions,
-  COLLECTION_OPTIONS,
   sortDecks,
-  filterDecks,
   getDeckKey,
 } from "../../utils/deckFilters.js";
 
 import "../../css/decklists.css";
-
 import "../../css/navbar.css";
-
 import "../../css/loading.css";
 
 import { API_BASE_URL } from "../../utils/api.js";
@@ -37,6 +27,7 @@ const STORAGE_KEYS = {
   cards: "tbot_cards",
   deckCount: "tbot_deck_count",
 };
+
 function readSessionCache(key, fallback) {
   if (typeof window === "undefined") {
     return fallback;
@@ -68,6 +59,7 @@ function writeSessionCache(key, value) {
     console.warn(`Unable to write session cache "${key}":`, error);
   }
 }
+
 function DeckResults({
   error,
   filteredDecks,
@@ -113,11 +105,10 @@ function DeckResults({
     </div>
   );
 }
+
 function DecklistsPage() {
   const initialDecks = readSessionCache(STORAGE_KEYS.decks, []);
-
   const initialCards = readSessionCache(STORAGE_KEYS.cards, []);
-
   const initialDeckCount = readSessionCache(STORAGE_KEYS.deckCount, null);
 
   const hasCachedDecks = Array.isArray(initialDecks) && initialDecks.length > 0;
@@ -141,67 +132,19 @@ function DecklistsPage() {
   );
 
   const [loading, setLoading] = useState(!hasCachedDecks);
-
   const [error, setError] = useState("");
 
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const search = searchParams.get("search") || "";
-  const side = searchParams.get("side") || "All";
-
-  const selectedHeroValues = searchParams.getAll("hero");
-  const selectedCategoryValues = searchParams.getAll("category");
-  const selectedArchetypeValues = searchParams.getAll("archetype");
-  const selectedCollectionValues = searchParams.getAll("collection");
-
-  const updateFilters = (updates) => {
-    setSearchParams(
-      (currentParams) => {
-        const nextParams = new URLSearchParams(currentParams);
-
-        Object.entries(updates).forEach(([key, value]) => {
-          nextParams.delete(key);
-
-          const values = Array.isArray(value) ? value : [value];
-
-          values.forEach((item) => {
-            if (item !== null && item !== undefined && item !== "") {
-              const paramValue = typeof item === "object" ? item.value : item;
-
-              if (
-                paramValue !== null &&
-                paramValue !== undefined &&
-                paramValue !== ""
-              ) {
-                if (!(key === "side" && paramValue === "All")) {
-                  nextParams.append(key, String(paramValue));
-                }
-              }
-            }
-          });
-        });
-
-        return nextParams;
-      },
-      { replace: true },
-    );
-  };
-
-  const setSearch = (value) => updateFilters({ search: value });
-  const setHero = (value) => updateFilters({ hero: value });
-  const setCategory = (value) => updateFilters({ category: value });
-  const setArchetype = (value) => updateFilters({ archetype: value });
-  const setCollection = (value) => updateFilters({ collection: value });
+  const [randomSelection, setRandomSelection] = useState({
+    deckKey: null,
+    version: 0,
+  });
 
   const [discordUser, setDiscordUser] = useState(null);
-
   const [authLoading, setAuthLoading] = useState(true);
-
   const [userCollection, setUserCollection] = useState([]);
-
   const [collectionLoading, setCollectionLoading] = useState(false);
-
   const [collectionLoaded, setCollectionLoaded] = useState(false);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -254,7 +197,6 @@ function DecklistsPage() {
         }
 
         setDecks(results);
-
         writeSessionCache(STORAGE_KEYS.decks, results);
 
         setTotalDecks((currentCount) => {
@@ -328,7 +270,6 @@ function DecklistsPage() {
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error("Unable to check Discord authentication:", err);
-
           setDiscordUser(null);
         }
       } finally {
@@ -365,11 +306,9 @@ function DecklistsPage() {
         }
 
         const data = await response.json();
-
         const cards = Array.isArray(data) ? data : [];
 
         setAllCards(cards);
-
         writeSessionCache(STORAGE_KEYS.cards, cards);
       } catch (err) {
         if (err.name !== "AbortError") {
@@ -408,12 +347,10 @@ function DecklistsPage() {
         }
 
         const data = await response.json();
-
         const count = Number(data?.count);
 
         if (Number.isFinite(count)) {
           setTotalDecks(count);
-
           writeSessionCache(STORAGE_KEYS.deckCount, count);
         }
       } catch (err) {
@@ -479,7 +416,6 @@ function DecklistsPage() {
         }
 
         setUserCollection(collectionData);
-
         setCollectionLoaded(true);
       } catch (err) {
         if (err.name !== "AbortError") {
@@ -504,47 +440,7 @@ function DecklistsPage() {
   }, [discordUser, authLoading]);
 
   const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
-  const baseHeroOptions = useMemo(
-    () => getHeroOptions(sortedDecks, allCards),
-    [sortedDecks, allCards],
-  );
 
-  const baseCategoryOptions = useMemo(
-    () => getCategoryOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const baseArchetypeOptions = useMemo(
-    () => getArchetypeOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const resolveSelectedOptions = (values, options) => {
-    const optionsByValue = new Map(
-      options.map((option) => [normalizeKey(option.value), option]),
-    );
-
-    return values
-      .map((value) => optionsByValue.get(normalizeKey(value)))
-      .filter(Boolean);
-  };
-
-  const hero = resolveSelectedOptions(selectedHeroValues, baseHeroOptions);
-
-  const category = resolveSelectedOptions(
-    selectedCategoryValues,
-    baseCategoryOptions,
-  );
-
-  const archetype = resolveSelectedOptions(
-    selectedArchetypeValues,
-    baseArchetypeOptions,
-  );
-
-  const collection = resolveSelectedOptions(
-    selectedCollectionValues,
-    COLLECTION_OPTIONS,
-  );
   const collectionMap = useMemo(() => {
     if (!collectionLoaded || collectionLoading || !discordUser) {
       return new Map();
@@ -553,73 +449,61 @@ function DecklistsPage() {
     return buildCollectionMap(userCollection);
   }, [userCollection, collectionLoaded, collectionLoading, discordUser]);
 
-  const { heroOptions, categoryOptions, archetypeOptions, collectionOptions } =
-    useMemo(
-      () =>
-        getFilterOptions({
-          decks: sortedDecks,
-          allCards,
-          search,
-          side,
-          hero,
-          category,
-          archetype,
-          collection,
-          collectionMap,
-          collectionLoading,
-          collectionLoaded,
-          discordUser,
-          authLoading,
-        }),
-      [
-        sortedDecks,
-        allCards,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection,
-        collectionMap,
-        collectionLoading,
-        collectionLoaded,
-        discordUser,
-        authLoading,
-      ],
-    );
+  const getDeckCost = useCallback(
+    (deck) => {
+      if (discordUser && collectionLoaded && !collectionLoading) {
+        return calculateRemainingDeckCost(deck.cards, userCollection, allCards);
+      }
 
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection,
-        collectionMap,
-        collectionLoading,
-        collectionLoaded,
-        discordUser,
-      }),
+      if (discordUser) {
+        return null;
+      }
+
+      return Number(deck.cost) || 0;
+    },
     [
-      sortedDecks,
-      search,
-      side,
-      hero,
-      category,
-      archetype,
-      collection,
-      collectionMap,
-      collectionLoading,
-      collectionLoaded,
       discordUser,
+      collectionLoaded,
+      collectionLoading,
+      userCollection,
+      allCards,
     ],
   );
-  const [randomSelection, setRandomSelection] = useState({
-    deckKey: null,
-    version: 0,
+
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    collection,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    collectionOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCollection,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+    collectionMap,
+    collectionLoading,
+    collectionLoaded,
+    discordUser,
+    authLoading,
+    getDeckCost,
   });
 
   const handleRandomDeck = (deck) => {
@@ -634,26 +518,6 @@ function DecklistsPage() {
       ...current,
       deckKey: null,
     }));
-  };
-  const clearFilters = () => {
-    updateFilters({
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
-
-  const handleSideChange = (newSide) => {
-    updateFilters({
-      side: newSide,
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
   };
 
   if (loading) {
@@ -685,6 +549,7 @@ function DecklistsPage() {
         description="Browse Plants vs. Zombies Heroes decks on Tbot. Find competitive, budget, ladder, meme, aggro, combo, control, midrange, and tempo decks."
         canonical="/decklists"
       />
+
       <Navbar />
 
       <main className="deck-content">
@@ -741,6 +606,7 @@ function DecklistsPage() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+
           <div className="random-deck-toolbar">
             <RandomDeckButton
               decks={filteredDecks}
@@ -748,61 +614,33 @@ function DecklistsPage() {
               onSelectDeck={handleRandomDeck}
             />
           </div>
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
 
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Collection"
-                options={collectionOptions}
-                value={collection}
-                onChange={(value) => {
-                  setCollection(value);
-                  hideCollectionLoginMessage();
-                }}
-                requiresAuth
-                isAuthenticated={!authLoading && Boolean(discordUser)}
-                onAuthRequired={showCollectionLoginMessage}
-                multi
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
+          <DeckFilterControls
+            heroOptions={heroOptions}
+            hero={hero}
+            setHero={setHero}
+            categoryOptions={categoryOptions}
+            category={category}
+            setCategory={setCategory}
+            archetypeOptions={archetypeOptions}
+            archetype={archetype}
+            setArchetype={setArchetype}
+            collectionOptions={collectionOptions}
+            collection={collection}
+            onCollectionChange={(value) => {
+              setCollection(value);
+              hideCollectionLoginMessage();
+            }}
+            isAuthenticated={!authLoading && Boolean(discordUser)}
+            onAuthRequired={showCollectionLoginMessage}
+            minOptions={minOptions}
+            maxOptions={maxOptions}
+            selectedCostMin={selectedCostMin}
+            selectedCostMax={selectedCostMax}
+            setCostMin={setCostMin}
+            setCostMax={setCostMax}
+            clearFilters={clearFilters}
+          />
 
           {collectionLoginMessage && (
             <div className="collection-login-message">

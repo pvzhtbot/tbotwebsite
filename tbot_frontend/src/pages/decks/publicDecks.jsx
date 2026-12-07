@@ -1,37 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { Link } from "react-router-dom";
 
 import DeckCard from "../../components/modals/deckComponent.jsx";
 import RandomDeckButton from "../../components/decks/randomDeckButton.jsx";
-import FilterDropdown from "../../components/filterDropdown.jsx";
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
+import useDeckFilters from "../../hooks/useDeckFilters.js";
 
 import Navbar from "../../components/navbar.jsx";
-
 import Footer from "../../components/footer.jsx";
-
 import Seo from "../../components/seo.jsx";
 
 import useTemporaryMessage from "../../utils/useTemporaryMessage.js";
 
 import {
-  normalizeKey,
   normalizeSide,
   buildCollectionMap,
-  getFilterOptions,
-  getHeroOptions,
-  getCategoryOptions,
-  getArchetypeOptions,
-  COLLECTION_OPTIONS,
   sortDecks,
-  filterDecks,
   getDeckKey,
 } from "../../utils/deckFilters.js";
 
+import { calculateRemainingDeckCost } from "../../utils/deckCost.js";
+
 import "../../css/decklists.css";
-
 import "../../css/navbar.css";
-
 import "../../css/loading.css";
 
 import { API_BASE_URL } from "../../utils/api.js";
@@ -75,6 +68,37 @@ function writeSessionCache(key, value) {
 function PublicDecks() {
   const [profileSlug, setProfileSlug] = useState("");
 
+  const initialDecks = readSessionCache(STORAGE_KEYS.decks, []);
+  const initialCards = readSessionCache(STORAGE_KEYS.cards, []);
+
+  const hasCachedDecks = Array.isArray(initialDecks) && initialDecks.length > 0;
+
+  const [decks, setDecks] = useState(
+    Array.isArray(initialDecks) ? initialDecks : [],
+  );
+
+  const [allCards, setAllCards] = useState(
+    Array.isArray(initialCards) ? initialCards : [],
+  );
+
+  const [totalDecks, setTotalDecks] = useState(
+    Array.isArray(initialDecks) ? initialDecks.length : 0,
+  );
+
+  const [discordUser, setDiscordUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [userCollection, setUserCollection] = useState([]);
+  const [collectionLoading, setCollectionLoading] = useState(false);
+  const [collectionLoaded, setCollectionLoaded] = useState(false);
+  const [loading, setLoading] = useState(!hasCachedDecks);
+  const [error, setError] = useState("");
+
+  const {
+    visible: collectionLoginMessage,
+    show: showCollectionLoginMessage,
+    hide: hideCollectionLoginMessage,
+  } = useTemporaryMessage(4000);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -102,86 +126,6 @@ function PublicDecks() {
       cancelled = true;
     };
   }, []);
-
-  const initialDecks = readSessionCache(STORAGE_KEYS.decks, []);
-  const initialCards = readSessionCache(STORAGE_KEYS.cards, []);
-
-  const hasCachedDecks = Array.isArray(initialDecks) && initialDecks.length > 0;
-
-  const [decks, setDecks] = useState(
-    Array.isArray(initialDecks) ? initialDecks : [],
-  );
-
-  const {
-    visible: collectionLoginMessage,
-    show: showCollectionLoginMessage,
-    hide: hideCollectionLoginMessage,
-  } = useTemporaryMessage(4000);
-
-  const [allCards, setAllCards] = useState(
-    Array.isArray(initialCards) ? initialCards : [],
-  );
-
-  const [totalDecks, setTotalDecks] = useState(
-    Array.isArray(initialDecks) ? initialDecks.length : 0,
-  );
-  const [discordUser, setDiscordUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [userCollection, setUserCollection] = useState([]);
-  const [collectionLoading, setCollectionLoading] = useState(false);
-  const [collectionLoaded, setCollectionLoaded] = useState(false);
-  const [loading, setLoading] = useState(!hasCachedDecks);
-  const [error, setError] = useState("");
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const search = searchParams.get("search") || "";
-  const side = searchParams.get("side") || "All";
-
-  const selectedHeroValues = searchParams.getAll("hero");
-  const selectedCategoryValues = searchParams.getAll("category");
-  const selectedArchetypeValues = searchParams.getAll("archetype");
-  const selectedCollectionValues = searchParams.getAll("collection");
-
-  const updateFilters = (updates) => {
-    const replace = Object.keys(updates).length === 1 && "search" in updates;
-
-    setSearchParams(
-      (currentParams) => {
-        const nextParams = new URLSearchParams(currentParams);
-
-        Object.entries(updates).forEach(([key, value]) => {
-          nextParams.delete(key);
-
-          const values = Array.isArray(value) ? value : [value];
-
-          values.forEach((item) => {
-            const paramValue =
-              item && typeof item === "object" ? item.value : item;
-
-            if (
-              paramValue === null ||
-              paramValue === undefined ||
-              paramValue === "" ||
-              (key === "side" && paramValue === "All")
-            ) {
-              return;
-            }
-
-            nextParams.append(key, String(paramValue));
-          });
-        });
-
-        return nextParams;
-      },
-      { replace },
-    );
-  };
-
-  const setSearch = (value) => updateFilters({ search: value });
-  const setHero = (value) => updateFilters({ hero: value });
-  const setCategory = (value) => updateFilters({ category: value });
-  const setArchetype = (value) => updateFilters({ archetype: value });
-  const setCollection = (value) => updateFilters({ collection: value });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -349,7 +293,6 @@ function PublicDecks() {
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error("Unable to check Discord authentication:", err);
-
           setDiscordUser(null);
         }
       } finally {
@@ -404,6 +347,77 @@ function PublicDecks() {
     };
   }, []);
 
+  const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
+
+  const collectionMap = useMemo(() => {
+    if (!collectionLoaded || collectionLoading || !discordUser) {
+      return new Map();
+    }
+
+    return buildCollectionMap(userCollection);
+  }, [userCollection, collectionLoaded, collectionLoading, discordUser]);
+
+  const getDeckCost = useCallback(
+    (deck) => {
+      if (discordUser && collectionLoaded && !collectionLoading) {
+        return calculateRemainingDeckCost(
+          deck.cards,
+          userCollection,
+          allCards,
+        );
+      }
+
+      if (discordUser) {
+        return null;
+      }
+
+      return Number(deck.cost) || 0;
+    },
+    [
+      discordUser,
+      collectionLoaded,
+      collectionLoading,
+      userCollection,
+      allCards,
+    ],
+  );
+
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    collection,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    collectionOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCollection,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+    collectionMap,
+    collectionLoading,
+    collectionLoaded,
+    discordUser,
+    authLoading,
+    getDeckCost,
+  });
+
   useEffect(() => {
     if (authLoading) {
       return undefined;
@@ -413,7 +427,7 @@ function PublicDecks() {
       setUserCollection([]);
       setCollectionLoading(false);
       setCollectionLoaded(false);
-      setCollection(null);
+      setCollection([]);
       return undefined;
     }
 
@@ -458,7 +472,7 @@ function PublicDecks() {
           console.error("Unable to load user collection:", err);
 
           setUserCollection([]);
-          setCollection(null);
+          setCollection([]);
           setCollectionLoaded(false);
         }
       } finally {
@@ -473,143 +487,8 @@ function PublicDecks() {
     return () => {
       controller.abort();
     };
-  }, [discordUser, authLoading]);
+  }, [discordUser, authLoading, setCollection]);
 
-  const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
-  const baseHeroOptions = useMemo(
-    () => getHeroOptions(sortedDecks, allCards),
-    [sortedDecks, allCards],
-  );
-
-  const baseCategoryOptions = useMemo(
-    () => getCategoryOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const baseArchetypeOptions = useMemo(
-    () => getArchetypeOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const resolveSelectedOptions = (values, options) => {
-    const optionsByValue = new Map(
-      options.map((option) => [normalizeKey(option.value), option]),
-    );
-
-    return values
-      .map((value) => optionsByValue.get(normalizeKey(value)))
-      .filter(Boolean);
-  };
-
-  const hero = resolveSelectedOptions(selectedHeroValues, baseHeroOptions);
-
-  const category = resolveSelectedOptions(
-    selectedCategoryValues,
-    baseCategoryOptions,
-  );
-
-  const archetype = resolveSelectedOptions(
-    selectedArchetypeValues,
-    baseArchetypeOptions,
-  );
-
-  const collection = resolveSelectedOptions(
-    selectedCollectionValues,
-    COLLECTION_OPTIONS,
-  );
-  const collectionMap = useMemo(() => {
-    if (!collectionLoaded || collectionLoading || !discordUser) {
-      return new Map();
-    }
-
-    return buildCollectionMap(userCollection);
-  }, [userCollection, collectionLoaded, collectionLoading, discordUser]);
-
-  const { heroOptions, categoryOptions, archetypeOptions, collectionOptions } =
-    useMemo(
-      () =>
-        getFilterOptions({
-          decks: sortedDecks,
-          allCards,
-          search,
-          side,
-          hero,
-          category,
-          archetype,
-          collection,
-          collectionMap,
-          collectionLoading,
-          collectionLoaded,
-          discordUser,
-          authLoading,
-        }),
-      [
-        sortedDecks,
-        allCards,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection,
-        collectionMap,
-        collectionLoading,
-        collectionLoaded,
-        discordUser,
-        authLoading,
-      ],
-    );
-
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection,
-        collectionMap,
-        collectionLoading,
-        collectionLoaded,
-        discordUser,
-      }),
-    [
-      sortedDecks,
-      search,
-      side,
-      hero,
-      category,
-      archetype,
-      collection,
-      collectionMap,
-      collectionLoading,
-      collectionLoaded,
-      discordUser,
-    ],
-  );
-
-  const clearFilters = () => {
-    updateFilters({
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
-
-  const handleSideChange = (newSide) => {
-    updateFilters({
-      side: newSide,
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
   const [randomSelection, setRandomSelection] = useState({
     deckKey: null,
     version: 0,
@@ -628,6 +507,7 @@ function PublicDecks() {
       deckKey: null,
     }));
   };
+
   if (loading) {
     return (
       <div className="loading-page">
@@ -668,6 +548,7 @@ function PublicDecks() {
             src="https://cdn.pvzhtbot.com/art/airheadz/public_deck_banner.webp"
             alt="Public Deck Banner"
           />
+
           <div className="tabs">
             <button
               type="button"
@@ -712,6 +593,7 @@ function PublicDecks() {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
+
           <div className="random-deck-toolbar">
             <RandomDeckButton
               decks={filteredDecks}
@@ -719,61 +601,33 @@ function PublicDecks() {
               onSelectDeck={handleRandomDeck}
             />
           </div>
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
 
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Collection"
-                options={collectionOptions}
-                value={collection}
-                onChange={(value) => {
-                  setCollection(value);
-                  hideCollectionLoginMessage();
-                }}
-                requiresAuth
-                isAuthenticated={!authLoading && Boolean(discordUser)}
-                onAuthRequired={showCollectionLoginMessage}
-                multi
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
+          <DeckFilterControls
+            heroOptions={heroOptions}
+            hero={hero}
+            setHero={setHero}
+            categoryOptions={categoryOptions}
+            category={category}
+            setCategory={setCategory}
+            archetypeOptions={archetypeOptions}
+            archetype={archetype}
+            setArchetype={setArchetype}
+            collectionOptions={collectionOptions}
+            collection={collection}
+            onCollectionChange={(value) => {
+              setCollection(value);
+              hideCollectionLoginMessage();
+            }}
+            isAuthenticated={!authLoading && Boolean(discordUser)}
+            onAuthRequired={showCollectionLoginMessage}
+            minOptions={minOptions}
+            maxOptions={maxOptions}
+            selectedCostMin={selectedCostMin}
+            selectedCostMax={selectedCostMax}
+            setCostMin={setCostMin}
+            setCostMax={setCostMax}
+            clearFilters={clearFilters}
+          />
 
           {collectionLoginMessage && (
             <div className="collection-login-message">

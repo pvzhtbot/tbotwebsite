@@ -226,43 +226,43 @@ function DeckCard({
 
   const ownerName = getOwnerName(deck);
 
-useEffect(() => {
-  if (addMode) {
-    setOpen(true);
-    return;
-  }
+  useEffect(() => {
+    if (addMode) {
+      setOpen(true);
+      return;
+    }
 
-  if (!deckKey) {
-    setOpen(false);
-    setEditing(false);
-    return;
-  }
+    if (!deckKey) {
+      setOpen(false);
+      setEditing(false);
+      return;
+    }
 
-  if (isAdmin) {
-    return;
-  }
+    if (isAdmin) {
+      return;
+    }
 
-  const urlDeck = searchParams.get("deck");
+    const urlDeck = searchParams.get("deck");
 
-  if (isDeckUrlMatch(urlDeck)) {
-    setOpen(true);
-    setEditing(false);
-    return;
-  }
+    if (isDeckUrlMatch(urlDeck)) {
+      setOpen(true);
+      setEditing(false);
+      return;
+    }
 
-  if (!autoOpen && !randomOpen) {
-    setOpen(false);
-    setEditing(false);
-  }
-}, [
-  searchParams,
-  deckKey,
-  shareDeckKey,
-  addMode,
-  autoOpen,
-  randomOpen,
-  isAdmin,
-]);
+    if (!autoOpen && !randomOpen) {
+      setOpen(false);
+      setEditing(false);
+    }
+  }, [
+    searchParams,
+    deckKey,
+    shareDeckKey,
+    addMode,
+    autoOpen,
+    randomOpen,
+    isAdmin,
+  ]);
 
   useEffect(() => {
     setImgError(false);
@@ -320,78 +320,74 @@ useEffect(() => {
       onRandomOpen?.();
     }
   }, [randomOpenKey, onRandomOpen]);
+  const openModal = () => {
+    if (addMode) {
+      setOpen(true);
+      return;
+    }
 
- const openModal = () => {
-  if (addMode) {
     setOpen(true);
-    return;
-  }
+    setEditing(false);
 
-  setOpen(true);
-  setEditing(false);
-
-  if (isAdmin || autoOpen || !deckKey) {
-    return;
-  }
-
-  const next = new URLSearchParams();
-
-  next.set("deck", shareDeckKey);
-
-  if (savedDeckTab) {
-    next.set("tab", "saved");
-  }
-
-  setSearchParams(next);
-};
-
-const closeModal = () => {
-  if (editSavingLocal || editSaving) {
-    return;
-  }
-
-  if (addMode) {
-    setOpen(false);
-
-    if (typeof onComplete === "function") {
-      onComplete(null);
+    if (isAdmin || autoOpen || !deckKey) {
+      return;
     }
 
-    return;
-  }
+    const next = new URLSearchParams();
 
-  setOpen(false);
-  setEditing(false);
-  setEditImageFile(null);
-  setEditImagePreview("");
-  setEditImgError(false);
-  setRandomOpen(false);
+    next.set("deck", shareDeckKey);
 
-  const currentDeck = searchParams.get("deck");
-  const currentVersion = searchParams.get("version");
-
-  const shouldRemoveDeck =
-    !isAdmin &&
-    !autoOpen &&
-    currentDeck &&
-    isDeckUrlMatch(currentDeck);
-
-  if (shouldRemoveDeck || currentVersion) {
-    const next = new URLSearchParams(searchParams);
-
-    if (shouldRemoveDeck) {
-      next.delete("deck");
-
-      if (savedDeckTab) {
-        next.delete("tab");
-      }
+    if (savedDeckTab) {
+      next.set("tab", "saved");
     }
-
-    next.delete("version");
 
     setSearchParams(next);
-  }
-};
+  };
+
+  const closeModal = () => {
+    if (editSavingLocal || editSaving) {
+      return;
+    }
+
+    if (addMode) {
+      setOpen(false);
+
+      if (typeof onComplete === "function") {
+        onComplete(null);
+      }
+
+      return;
+    }
+
+    setOpen(false);
+    setEditing(false);
+    setEditImageFile(null);
+    setEditImagePreview("");
+    setEditImgError(false);
+    setRandomOpen(false);
+
+    const currentDeck = searchParams.get("deck");
+    const currentVersion = searchParams.get("version");
+
+    const shouldRemoveDeck =
+      !isAdmin && !autoOpen && currentDeck && isDeckUrlMatch(currentDeck);
+
+    if (shouldRemoveDeck || currentVersion) {
+      const next = new URLSearchParams(searchParams);
+
+      if (shouldRemoveDeck) {
+        next.delete("deck");
+
+        if (savedDeckTab) {
+          next.delete("tab");
+        }
+      }
+
+      next.delete("version");
+
+      setSearchParams(next);
+    }
+  };
   const handleVersionUrlChange = (versionNumber) => {
     const next = new URLSearchParams(searchParams);
 

@@ -1,39 +1,34 @@
-import { useEffect, useMemo, useState } from "react";
 
-import { useParams, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
 import DeckCard from "../../components/modals/deckComponent.jsx";
 import RandomDeckButton from "../../components/decks/randomDeckButton.jsx";
-import FilterDropdown from "../../components/filterDropdown.jsx";
+import DeckFilterControls from "../../components/decks/deckFilterControls.jsx";
 
 import Navbar from "../../components/navbar";
-
 import Footer from "../../components/footer";
 
 import useTemporaryMessage from "../../utils/useTemporaryMessage";
 import Seo from "../../components/seo.jsx";
+
 import {
   normalizeText,
-  normalizeKey,
   normalizeSide,
   sortDecks,
   buildCollectionMap,
   getDeckKey,
-  getFilterOptions,
-  getHeroOptions,
-  getCategoryOptions,
-  getArchetypeOptions,
-  COLLECTION_OPTIONS,
-  filterDecks,
 } from "../../utils/deckFilters";
 
+import useDeckFilters from "../../hooks/useDeckFilters.js";
+import { calculateRemainingDeckCost } from "../../utils/deckCost.js";
+
 import "../../css/decklists.css";
-
 import "../../css/navbar.css";
-
 import "../../css/loading.css";
-
 import "../../css/userDecklists.css";
 
 import { API_BASE_URL } from "../../utils/api.js";
@@ -42,7 +37,7 @@ const socialConnections = [
   {
     key: "youtube_url",
     label: "YouTube",
-    path: "M23 12s0-4-1-5-2-1-4-1H6C4 6 3 6 2 7s-1 5-1 5 0 4 1 5 2 1 4 1h12c2 0 3 0 4-1s1-5 1-5Z",
+    path: "M23 12s0-4-1-5-2-1-4-1H6C4 6 3 6 2 7s-1 5-1 5 1 4 2 5 2 1 4 1h12c2 0 3 0 4-1s1-5 1-5Z",
   },
   {
     key: "twitch_url",
@@ -70,9 +65,11 @@ const socialConnections = [
     path: "M19.5 5.2A16.7 16.7 0 0 0 15.3 4l-.5 1a15 15 0 0 0-5.6 0l-.5-1a16.7 16.7 0 0 0-4.2 1.2C1.8 9.1 1.1 13 1.4 16.9a16.9 16.9 0 0 0 5.2 2.6l1.3-1.8c-.7-.3-1.3-.7-1.9-1.1l.5-.4c3.7 1.7 7.7 1.7 11.4 0l.5.4c-.6.4-1.2.8-1.9 1.1l1.3 1.8a16.9 16.9 0 0 0 5.2-2.6c.4-4.5-.8-8.4-3.5-11.7ZM8.5 14.1c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Zm7 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2Z",
   },
 ];
+
 const MarkdownLink = ({ node, ...props }) => (
   <a {...props} target="_blank" rel="noopener noreferrer" />
 );
+
 function DeckbuilderDecks() {
   const { deckbuilder_name } = useParams();
 
@@ -83,63 +80,15 @@ function DeckbuilderDecks() {
   const [deckCount, setDeckCount] = useState(null);
   const [allCards, setAllCards] = useState([]);
   const [shareLabel, setShareLabel] = useState("Share Deckbuilder");
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const search = searchParams.get("search") || "";
-  const side = searchParams.get("side") || "All";
-
-  const selectedHeroValues = searchParams.getAll("hero");
-  const selectedCategoryValues = searchParams.getAll("category");
-  const selectedArchetypeValues = searchParams.getAll("archetype");
-  const selectedCollectionValues = searchParams.getAll("collection");
-
-  const updateFilters = (updates) => {
-    const replace = Object.keys(updates).length === 1 && "search" in updates;
-
-    setSearchParams(
-      (currentParams) => {
-        const nextParams = new URLSearchParams(currentParams);
-
-        Object.entries(updates).forEach(([key, value]) => {
-          nextParams.delete(key);
-
-          const values = Array.isArray(value) ? value : [value];
-
-          values.forEach((item) => {
-            const paramValue =
-              item && typeof item === "object" ? item.value : item;
-
-            if (
-              paramValue === null ||
-              paramValue === undefined ||
-              paramValue === "" ||
-              (key === "side" && paramValue === "All")
-            ) {
-              return;
-            }
-
-            nextParams.append(key, String(paramValue));
-          });
-        });
-
-        return nextParams;
-      },
-      { replace },
-    );
-  };
-
-  const setSearch = (value) => updateFilters({ search: value });
-  const setHero = (value) => updateFilters({ hero: value });
-  const setCategory = (value) => updateFilters({ category: value });
-  const setArchetype = (value) => updateFilters({ archetype: value });
-  const setCollection = (value) => updateFilters({ collection: value });
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [avatarError, setAvatarError] = useState(false);
 
-  const { visible: collectionLoginMessage, show: showCollectionLoginMessage } =
-    useTemporaryMessage(4000);
+  const {
+    visible: collectionLoginMessage,
+    show: showCollectionLoginMessage,
+  } = useTemporaryMessage(4000);
 
   const [discordUser, setDiscordUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -147,9 +96,85 @@ function DeckbuilderDecks() {
   const [userCollection, setUserCollection] = useState([]);
   const [collectionLoading, setCollectionLoading] = useState(false);
   const [collectionLoaded, setCollectionLoaded] = useState(false);
+
   const [randomSelection, setRandomSelection] = useState({
     deckKey: null,
     version: 0,
+  });
+
+  const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
+
+  const collectionMap = useMemo(() => {
+    if (!collectionLoaded || collectionLoading || !discordUser) {
+      return new Map();
+    }
+
+    return buildCollectionMap(userCollection);
+  }, [userCollection, collectionLoaded, collectionLoading, discordUser]);
+
+  const getDeckCost = useCallback(
+    (deck) => {
+      if (discordUser && collectionLoading) {
+        return null;
+      }
+
+      if (discordUser && collectionLoaded) {
+        return calculateRemainingDeckCost(
+          deck.cards,
+          userCollection,
+          allCards,
+        );
+      }
+
+      if (discordUser && !collectionLoaded) {
+        return null;
+      }
+
+      return Number(deck.cost) || 0;
+    },
+    [
+      discordUser,
+      collectionLoading,
+      collectionLoaded,
+      userCollection,
+      allCards,
+    ],
+  );
+
+  const {
+    search,
+    side,
+    hero,
+    category,
+    archetype,
+    collection,
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    collectionOptions,
+    filteredDecks,
+    minOptions,
+    maxOptions,
+    selectedCostMin,
+    selectedCostMax,
+    setSearch,
+    setHero,
+    setCategory,
+    setArchetype,
+    setCollection,
+    setCostMin,
+    setCostMax,
+    clearFilters,
+    handleSideChange,
+  } = useDeckFilters({
+    decks: sortedDecks,
+    allCards,
+    collectionMap,
+    collectionLoading,
+    collectionLoaded,
+    discordUser,
+    authLoading,
+    getDeckCost,
   });
 
   const handleRandomDeck = (deck) => {
@@ -160,12 +185,14 @@ function DeckbuilderDecks() {
       version: current.version + 1,
     }));
   };
+
   const handleRandomDeckOpened = () => {
     setRandomSelection((current) => ({
       ...current,
       deckKey: null,
     }));
   };
+
   const handleShareDeckbuilder = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -176,9 +203,20 @@ function DeckbuilderDecks() {
       window.setTimeout(() => setShareLabel("Share Deckbuilder"), 2000);
     }
   };
+
+  const handleCollectionChange = (value) => {
+    if (!discordUser) {
+      showCollectionLoginMessage();
+      return;
+    }
+
+    setCollection(value);
+  };
+
   const availableSocialConnections = socialConnections.filter(({ key }) =>
     normalizeText(deckbuilder?.[key]),
   );
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -281,7 +319,6 @@ function DeckbuilderDecks() {
         console.error("Unable to load deckbuilder decks:", err);
 
         setError(err.message || "Unable to load this deckbuilder's decks.");
-
         setLoading(false);
       }
     };
@@ -389,8 +426,6 @@ function DeckbuilderDecks() {
       setUserCollection([]);
       setCollectionLoading(false);
       setCollectionLoaded(false);
-      setCollection([]);
-
       return undefined;
     }
 
@@ -433,9 +468,7 @@ function DeckbuilderDecks() {
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error("Unable to load user collection:", err);
-
           setUserCollection([]);
-          setCollection([]);
           setCollectionLoaded(false);
         }
       } finally {
@@ -493,150 +526,6 @@ function DeckbuilderDecks() {
     return "";
   };
 
-  const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
-  const baseHeroOptions = useMemo(
-    () => getHeroOptions(sortedDecks, allCards),
-    [sortedDecks, allCards],
-  );
-
-  const baseCategoryOptions = useMemo(
-    () => getCategoryOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const baseArchetypeOptions = useMemo(
-    () => getArchetypeOptions(sortedDecks),
-    [sortedDecks],
-  );
-
-  const resolveSelectedOptions = (values, options) => {
-    const optionsByValue = new Map(
-      options.map((option) => [normalizeKey(option.value), option]),
-    );
-
-    return values
-      .map((value) => optionsByValue.get(normalizeKey(value)))
-      .filter(Boolean);
-  };
-
-  const hero = resolveSelectedOptions(selectedHeroValues, baseHeroOptions);
-
-  const category = resolveSelectedOptions(
-    selectedCategoryValues,
-    baseCategoryOptions,
-  );
-
-  const archetype = resolveSelectedOptions(
-    selectedArchetypeValues,
-    baseArchetypeOptions,
-  );
-
-  const collection = resolveSelectedOptions(
-    selectedCollectionValues,
-    COLLECTION_OPTIONS,
-  );
-  const collectionMap = useMemo(() => {
-    if (!collectionLoaded || collectionLoading || !discordUser) {
-      return new Map();
-    }
-
-    return buildCollectionMap(userCollection);
-  }, [userCollection, collectionLoaded, collectionLoading, discordUser]);
-
-  const { heroOptions, categoryOptions, archetypeOptions, collectionOptions } =
-    useMemo(
-      () =>
-        getFilterOptions({
-          decks: sortedDecks,
-          allCards,
-          search,
-          side,
-          hero,
-          category,
-          archetype,
-          collection,
-          collectionMap,
-          collectionLoading,
-          collectionLoaded,
-          discordUser,
-          authLoading,
-        }),
-      [
-        sortedDecks,
-        allCards,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection,
-        collectionMap,
-        collectionLoading,
-        collectionLoaded,
-        discordUser,
-        authLoading,
-      ],
-    );
-
-  const filteredDecks = useMemo(
-    () =>
-      filterDecks({
-        decks: sortedDecks,
-        search,
-        side,
-        hero,
-        category,
-        archetype,
-        collection,
-        collectionMap,
-        collectionLoading,
-        collectionLoaded,
-        discordUser,
-      }),
-    [
-      sortedDecks,
-      search,
-      side,
-      hero,
-      category,
-      archetype,
-      collection,
-      collectionMap,
-      collectionLoading,
-      collectionLoaded,
-      discordUser,
-    ],
-  );
-
-  const handleCollectionChange = (value) => {
-    if (!discordUser) {
-      showCollectionLoginMessage();
-      return;
-    }
-
-    setCollection(value);
-  };
-
-  const clearFilters = () => {
-    updateFilters({
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
-
-  const handleSideChange = (newSide) => {
-    updateFilters({
-      side: newSide,
-      search: "",
-      hero: [],
-      category: [],
-      archetype: [],
-      collection: [],
-    });
-  };
   let deckCountLabel;
 
   if (deckCount === null) {
@@ -646,6 +535,7 @@ function DeckbuilderDecks() {
   } else {
     deckCountLabel = `${deckCount} decks`;
   }
+
   if (loading) {
     return (
       <div className="loading-page">
@@ -700,6 +590,7 @@ function DeckbuilderDecks() {
         description={`Browse ${displayName}'s Plants vs. Zombies Heroes decklists on Tbot. Explore their decks, strategies, and deckbuilding history.`}
         canonical={`/deckbuilders/${encodeURIComponent(decodedDeckbuilderName)}/decks`}
       />
+
       <Navbar />
 
       <main className="deck-content">
@@ -786,11 +677,15 @@ function DeckbuilderDecks() {
                           <>
                             <path d={path} fill="currentColor" />
                             {key === "youtube_url" && (
-                              <path d="m10 9 5 3-5 3V9Z" fill="#101416" />
+                              <path
+                                d="m10 9 5 3-5 3V9Z"
+                                fill="#101416"
+                              />
                             )}
                           </>
                         )}
                       </svg>
+
                       <span className="profile-social-label">{label}</span>
                     </a>
                   ),
@@ -802,6 +697,7 @@ function DeckbuilderDecks() {
               {deckCount ?? 0} {deckCount === 1 ? "deck" : "decks"}
             </div>
           </div>
+
           <div className="profile-share-inline">
             <button
               type="button"
@@ -833,7 +729,7 @@ function DeckbuilderDecks() {
                 alt="Plants"
                 className="tab-icon"
               />
-              <span>Plants </span>
+              <span>Plants</span>
             </button>
 
             <button
@@ -846,7 +742,7 @@ function DeckbuilderDecks() {
                 alt="Zombies"
                 className="tab-icon"
               />
-              <span> Zombies</span>
+              <span>Zombies</span>
             </button>
           </div>
 
@@ -858,6 +754,7 @@ function DeckbuilderDecks() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
+
           <div className="random-deck-toolbar">
             <RandomDeckButton
               decks={filteredDecks}
@@ -865,58 +762,30 @@ function DeckbuilderDecks() {
               onSelectDeck={handleRandomDeck}
             />
           </div>
-          <div className="filters">
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Hero"
-                options={heroOptions}
-                value={hero}
-                onChange={setHero}
-                multi
-              />
-            </div>
 
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Category"
-                options={categoryOptions}
-                value={category}
-                onChange={setCategory}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper archetype-select-wrapper">
-              <FilterDropdown
-                label="Archetype"
-                options={archetypeOptions}
-                value={archetype}
-                onChange={setArchetype}
-                multi
-              />
-            </div>
-
-            <div className="select-wrapper">
-              <FilterDropdown
-                label="Collection"
-                options={collectionOptions}
-                value={collection}
-                onChange={handleCollectionChange}
-                multi
-                requiresAuth
-                isAuthenticated={Boolean(discordUser)}
-                onAuthRequired={showCollectionLoginMessage}
-              />
-            </div>
-
-            <button
-              type="button"
-              className="clear-filter-btn"
-              onClick={clearFilters}
-            >
-              Clear
-            </button>
-          </div>
+          <DeckFilterControls
+            heroOptions={heroOptions}
+            hero={hero}
+            setHero={setHero}
+            categoryOptions={categoryOptions}
+            category={category}
+            setCategory={setCategory}
+            archetypeOptions={archetypeOptions}
+            archetype={archetype}
+            setArchetype={setArchetype}
+            collectionOptions={collectionOptions}
+            collection={collection}
+            onCollectionChange={handleCollectionChange}
+            isAuthenticated={Boolean(discordUser)}
+            onAuthRequired={showCollectionLoginMessage}
+            minOptions={minOptions}
+            maxOptions={maxOptions}
+            selectedCostMin={selectedCostMin}
+            selectedCostMax={selectedCostMax}
+            setCostMin={setCostMin}
+            setCostMax={setCostMax}
+            clearFilters={clearFilters}
+          />
 
           {collectionLoginMessage && (
             <div className="collection-login-message">
@@ -931,7 +800,8 @@ function DeckbuilderDecks() {
             All decks on the Tbot website are exclusive to Tbot and have
             permission to be used and added from the deck creator. Permission
             from Tbone and the original creators is required before reposting or
-            adding the deck to another database. <br />
+            adding the deck to another database.
+            <br />
             Showing {filteredDecks.length} of {decks.length} decks
           </p>
         </div>

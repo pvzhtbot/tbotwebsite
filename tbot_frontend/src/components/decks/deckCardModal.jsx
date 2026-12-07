@@ -73,16 +73,18 @@ function getYouTubeEmbedUrl(url) {
 function getMissingCards(deckCards, userCollection, allCards) {
   const ownedCards = new Map();
 
-  for (const card of userCollection) {
-    const name = String(card.card_name || card.name || "")
-      .trim()
-      .toLowerCase();
+  for (const card of userCollection || []) {
+    const name = normalizeCardName(
+      card.card_name ?? card.cardName ?? card.name ?? "",
+    );
 
     if (!name) continue;
 
     const quantity = Number(card.quantity ?? card.count ?? 0);
 
-    ownedCards.set(name, (ownedCards.get(name) || 0) + quantity);
+    if (!Number.isFinite(quantity)) continue;
+
+    ownedCards.set(name, Math.max(ownedCards.get(name) || 0, quantity));
   }
 
   return String(deckCards || "")
@@ -99,34 +101,21 @@ function getMissingCards(deckCards, userCollection, allCards) {
         return null;
       }
 
-      const owned = ownedCards.get(name.toLowerCase()) || 0;
+      const normalizedName = normalizeCardName(name);
+      const owned = ownedCards.get(normalizedName) || 0;
       const missing = Math.max(0, required - owned);
 
       if (missing === 0) return null;
 
-      const cardDatabase = Array.isArray(allCards) ? allCards : [];
-
-      const card = (Array.isArray(allCards) ? allCards : []).find(
+      const card = (allCards || []).find(
         (item) =>
           normalizeCardName(
             item?.card_name ?? item?.cardName ?? item?.name ?? item?.title,
-          ) === normalizeCardName(name),
+          ) === normalizedName,
       );
-      console.log(
-        "Forget-Me-Nuts:",
-        allCards?.filter((card) =>
-          JSON.stringify(card).toLowerCase().includes("forget-me-nuts"),
-        ),
-      );
-      if (!card) {
-        console.error("Card not found for remaining cost:", {
-          name,
-          totalCards: cardDatabase.length,
-          sampleCard: cardDatabase[0],
-        });
-      }
 
       const sparkCost = card ? getCardSparkCost(card) : null;
+
       return {
         name,
         required,
@@ -527,6 +516,7 @@ function DeckInfoPanel({
   description,
   missingCards,
   remainingCost,
+  userCollection,
   discordUser,
   collectionLoaded,
   tutorialUrl,
@@ -643,7 +633,7 @@ function DeckInfoPanel({
 
       <DescriptionSection description={description} />
 
-      {discordUser && collectionLoaded && (
+      {discordUser && collectionLoaded && userCollection.length > 0 && (
         <MissingCardsSection
           missingCards={missingCards}
           remainingCost={remainingCost}
@@ -818,7 +808,6 @@ function DeckCardModal(props) {
 
   const missingCards = useMemo(() => {
     if (!collectionLoaded || !discordUser) return [];
-
     return getMissingCards(displayDeck.cards, userCollection, allCards);
   }, [
     displayDeck.cards,
@@ -1272,6 +1261,7 @@ function DeckCardModal(props) {
                 }
                 missingCards={missingCards}
                 discordUser={discordUser}
+                userCollection={userCollection}
                 collectionLoaded={collectionLoaded}
                 tutorialUrl={tutorialUrl}
                 youtubeEmbedUrl={youtubeEmbedUrl}

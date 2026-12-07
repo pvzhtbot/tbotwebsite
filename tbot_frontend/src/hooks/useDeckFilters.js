@@ -4,7 +4,6 @@ import { useSearchParams } from "react-router-dom";
 
 import {
   normalizeKey,
-  normalizeCardName,
   parseDeckCardRequirements,
   getHeroOptions,
   getCategoryOptions,
@@ -44,35 +43,6 @@ function getInitialFilters(params) {
     archetype: params.getAll("archetype"),
     collection: params.getAll("collection"),
   };
-}
-
-function hasFullCollection(allCards, collectionMap) {
-  if (
-    !Array.isArray(allCards) ||
-    allCards.length === 0 ||
-    !(collectionMap instanceof Map) ||
-    collectionMap.size === 0
-  ) {
-    return null;
-  }
-
-  const collectibleCards = allCards
-    .map((card) => {
-      const key = normalizeCardName(
-        card?.card_name ?? card?.name ?? card?.title,
-      );
-
-      return key ? { key } : null;
-    })
-    .filter(Boolean);
-
-  if (collectibleCards.length === 0) {
-    return null;
-  }
-
-  return collectibleCards.every(
-    ({ key }) => (Number(collectionMap.get(key)) || 0) >= 4,
-  );
 }
 
 export default function useDeckFilters({
@@ -266,27 +236,6 @@ export default function useDeckFilters({
       authLoading,
     ],
   );
-
-  const fullCollection = useMemo(() => {
-    if (
-      !discordUser ||
-      !collectionLoaded ||
-      collectionLoading ||
-      !Array.isArray(userCollection) ||
-      userCollection.length === 0
-    ) {
-      return null;
-    }
-
-    return hasFullCollection(allCards, collectionMap);
-  }, [
-    discordUser,
-    collectionLoaded,
-    collectionLoading,
-    userCollection,
-    allCards,
-    collectionMap,
-  ]);
 
   const getDeckCost = useCallback(
   (deck) => {

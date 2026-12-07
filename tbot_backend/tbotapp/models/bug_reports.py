@@ -47,7 +47,8 @@ class BugReport(models.Model):
     admin_notes = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-
+    discord_channel_id = models.CharField(max_length=32, null=True, blank=True)
+    discord_message_id = models.CharField(max_length=32, null=True, blank=True)
     class Meta:
         managed = False
         db_table = "bug_reports"

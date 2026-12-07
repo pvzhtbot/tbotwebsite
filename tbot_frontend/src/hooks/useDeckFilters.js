@@ -1,3 +1,4 @@
+
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -44,15 +45,33 @@ function getInitialFilters(params) {
   };
 }
 
-function hasFullCollection(catalog, collectionMap) {
-  if (!Array.isArray(catalog) || catalog.length === 0) {
-    return false;
+function hasFullCollection(allCards, collectionMap) {
+  if (
+    !Array.isArray(allCards) ||
+    allCards.length === 0 ||
+    !(collectionMap instanceof Map) ||
+    collectionMap.size === 0
+  ) {
+    return null;
   }
 
-  return catalog.every((card) => {
-    const key = normalizeCardName(card?.card_name ?? card?.name ?? card?.title);
-    return key && (Number(collectionMap.get(key)) || 0) >= 4;
-  });
+  const collectibleCards = allCards
+    .map((card) => {
+      const key = normalizeCardName(
+        card?.card_name ?? card?.name ?? card?.title,
+      );
+
+      return key ? { key } : null;
+    })
+    .filter(Boolean);
+
+  if (collectibleCards.length === 0) {
+    return null;
+  }
+
+  return collectibleCards.every(
+    ({ key }) => (Number(collectionMap.get(key)) || 0) >= 4,
+  );
 }
 
 export default function useDeckFilters({
@@ -70,6 +89,7 @@ export default function useDeckFilters({
 
   const [filters, setFilters] = useState(() => getInitialFilters(searchParams));
   const filtersRef = useRef(filters);
+
   const { search, side, cost_min: costMin, cost_max: costMax } = filters;
 
   const selectedHeroValues = filters.hero;
@@ -79,7 +99,8 @@ export default function useDeckFilters({
 
   const updateFilters = useCallback(
     (updates) => {
-      const replace = Object.keys(updates).length === 1 && "search" in updates;
+      const replace =
+        Object.keys(updates).length === 1 && "search" in updates;
 
       const nextFilters = {
         ...filtersRef.current,
@@ -175,7 +196,10 @@ export default function useDeckFilters({
     [decks, allCards],
   );
 
-  const baseCategoryOptions = useMemo(() => getCategoryOptions(decks), [decks]);
+  const baseCategoryOptions = useMemo(
+    () => getCategoryOptions(decks),
+    [decks],
+  );
 
   const baseArchetypeOptions = useMemo(
     () => getArchetypeOptions(decks),
@@ -198,29 +222,19 @@ export default function useDeckFilters({
   );
 
   const collection = useMemo(
-    () => resolveSelectedOptions(selectedCollectionValues, COLLECTION_OPTIONS),
+    () =>
+      resolveSelectedOptions(selectedCollectionValues, COLLECTION_OPTIONS),
     [selectedCollectionValues],
   );
 
-  const { heroOptions, categoryOptions, archetypeOptions, collectionOptions } =
-    useMemo(
-      () =>
-        getFilterOptions({
-          decks,
-          allCards,
-          search,
-          side,
-          hero,
-          category,
-          archetype,
-          collection,
-          collectionMap,
-          collectionLoading,
-          collectionLoaded,
-          discordUser,
-          authLoading,
-        }),
-      [
+  const {
+    heroOptions,
+    categoryOptions,
+    archetypeOptions,
+    collectionOptions,
+  } = useMemo(
+    () =>
+      getFilterOptions({
         decks,
         allCards,
         search,
@@ -234,44 +248,44 @@ export default function useDeckFilters({
         collectionLoaded,
         discordUser,
         authLoading,
-      ],
-    );
+      }),
+    [
+      decks,
+      allCards,
+      search,
+      side,
+      hero,
+      category,
+      archetype,
+      collection,
+      collectionMap,
+      collectionLoading,
+      collectionLoaded,
+      discordUser,
+      authLoading,
+    ],
+  );
 
-  const collectionDebug = useMemo(() => {
-    const cards = Array.isArray(catalog) ? catalog : [];
+  const fullCollection = useMemo(() => {
+    if (
+      !discordUser ||
+      !collectionLoaded ||
+      collectionLoading ||
+      !Array.isArray(userCollection) ||
+      userCollection.length === 0
+    ) {
+      return null;
+    }
 
-    const missing = cards
-      .map((card) => {
-        const key = normalizeCardName(
-          card?.card_name ?? card?.name ?? card?.title,
-        );
-
-        const owned = Number(collectionMap.get(key)) || 0;
-
-        return {
-          name: card?.card_name ?? card?.name ?? card?.title,
-          key,
-          owned,
-        };
-      })
-      .filter((card) => !card.key || card.owned < 4);
-
-    return {
-      catalogLength: cards.length,
-      collectionMapSize: collectionMap.size,
-      fullCollection: cards.length > 0 && missing.length === 0,
-      missingCount: missing.length,
-      firstMissing: missing.slice(0, 10),
-    };
-  }, [catalog, collectionMap]);
-
-  console.log("COLLECTION DEBUG", collectionDebug);
-
-  const fullCollection =
-    Boolean(discordUser) &&
-    collectionLoaded &&
-    !collectionLoading &&
-    collectionDebug.fullCollection;
+    return hasFullCollection(allCards, collectionMap);
+  }, [
+    discordUser,
+    collectionLoaded,
+    collectionLoading,
+    userCollection,
+    allCards,
+    collectionMap,
+  ]);
 
   const getDeckCost = useCallback(
     (deck) => {
@@ -279,7 +293,11 @@ export default function useDeckFilters({
         return Number(deck?.cost) || 0;
       }
 
-      if (!collectionLoaded || collectionLoading) {
+      if (
+        !collectionLoaded ||
+        collectionLoading ||
+        fullCollection === null
+      ) {
         return null;
       }
 
@@ -287,7 +305,11 @@ export default function useDeckFilters({
         return Number(deck?.cost) || 0;
       }
 
-      return calculateRemainingDeckCost(deck?.cards, userCollection, allCards);
+      return calculateRemainingDeckCost(
+        deck?.cards,
+        userCollection,
+        allCards,
+      );
     },
     [
       discordUser,

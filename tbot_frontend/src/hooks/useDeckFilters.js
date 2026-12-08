@@ -36,12 +36,14 @@ function hasFullCollection(decks, collectionMap) {
     (key) => (Number(collectionMap.get(key)) || 0) >= 4,
   );
 }
-function resolveSelectedOptions(values = [], options = []) {
+function resolveSelectedOptions(values, options = []) {
+  const selectedValues = Array.isArray(values) ? values : [];
+
   const optionsByValue = new Map(
     options.map((option) => [normalizeKey(option.value), option]),
   );
 
-  return values
+  return selectedValues
     .map((value) => {
       const selectedValue =
         value && typeof value === "object" ? value.value : value;

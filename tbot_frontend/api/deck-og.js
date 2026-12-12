@@ -182,6 +182,41 @@ function resolveImageUrl(image) {
 
   return `${API}${img.startsWith("/") ? "" : "/"}${img}`;
 }
+async function resolveAllDecksMetadata(query) {
+  const deckKey = query.deck;
+
+  if (!deckKey) {
+    return getStaticMetadata("/decks");
+  }
+
+  const data = await fetchAllJson(`${API}/tbotapp/all-decks/`);
+  const deck = findDeckInList(data, deckKey);
+
+  if (!deck) {
+    console.error("Deck not found in unified deck database:", deckKey);
+    return getStaticMetadata("/decks");
+  }
+
+  const sourceType = String(
+    deck.source_type || deck.source || deck.deck_source || "",
+  )
+    .trim()
+    .toLowerCase();
+
+  let normalizedSource = "deck";
+
+  if (sourceType === "legacy" || sourceType === "legacy_deck") {
+    normalizedSource = "legacy";
+  } else if (
+    sourceType === "user_deck" ||
+    sourceType === "public" ||
+    sourceType === "community"
+  ) {
+    normalizedSource = "user_deck";
+  }
+
+  return resolveDeckVersionMetadata(deck, normalizedSource, query.version);
+}
 function resolveDiscordAvatar(profile) {
   const avatar = String(profile?.avatar || "").trim();
   const discordId = String(profile?.discord_id || "").trim();
@@ -863,7 +898,9 @@ async function resolveMetadata(pathname, query) {
   if (pathname === "/deck" || pathname.startsWith("/deck/")) {
     return resolveSharedDeckMetadata(pathname, query);
   }
-
+  if (pathname === "/decks") {
+    return resolveAllDecksMetadata(query);
+  }
   if (pathname === "/publicdecks") {
     return resolvePublicDeckMetadata(query);
   }

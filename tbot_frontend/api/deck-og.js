@@ -252,9 +252,19 @@ function resolveProfileImage(profile) {
 }
 
 function findDeckInList(payload, deckKey) {
-  const list = Array.isArray(payload)
-    ? payload
-    : payload?.results || payload?.decks || [];
+  let list = [];
+
+  if (Array.isArray(payload)) {
+    list = payload;
+  } else if (Array.isArray(payload?.results)) {
+    list = payload.results;
+  } else if (Array.isArray(payload?.decks)) {
+    list = payload.decks;
+  } else if (Array.isArray(payload?.user_decks)) {
+    list = payload.user_decks;
+  } else if (payload && typeof payload === "object") {
+    list = [payload];
+  }
 
   const wanted = String(deckKey || "")
     .trim()
@@ -267,19 +277,33 @@ function findDeckInList(payload, deckKey) {
   return (
     list.find((deck) => {
       const id = String(
-        deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id ?? "",
-      ).trim();
+        deck.deckid ??
+          deck.deckID ??
+          deck.deckId ??
+          deck.source_deck_id ??
+          deck.id ??
+          "",
+      )
+        .trim()
+        .toLowerCase();
 
       const name = String(deck.name || "")
         .trim()
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-/, "")
-        .replace(/-$/, "");
+        .split("")
+        .map((char) =>
+          (char >= "a" && char <= "z") || (char >= "0" && char <= "9")
+            ? char
+            : "-",
+        )
+        .join("")
+        .split("-")
+        .filter(Boolean)
+        .join("-");
 
       const key = name ? `${name}-${id}` : id;
 
-      return wanted === key.toLowerCase() || wanted === id.toLowerCase();
+      return wanted === key || wanted === id;
     }) || null
   );
 }

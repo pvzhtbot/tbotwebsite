@@ -700,3 +700,61 @@ def legacy_decklist_count(request):
             payload,
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
+@api_view(["GET"])
+def all_deck_count(request):
+    try:
+        main_decks = _serialize_main_decks()
+        legacy_decks = _serialize_legacy_decks()
+        public_decks = _serialize_public_user_decks()
+
+        combined = _deduplicate_decks(
+            main_decks,
+            legacy_decks,
+            public_decks,
+        )
+
+        return Response(
+            {
+                "success": True,
+                "count": combined["total"],
+                "total": combined["total"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    except DatabaseError as exc:
+        logger.exception(
+            "Combined deck count query failed"
+        )
+
+        payload = {
+            "error": "Database query failed while counting all decks.",
+            "error_type": exc.__class__.__name__,
+        }
+
+        if include_error_detail():
+            payload["detail"] = str(exc)
+
+        return Response(
+            payload,
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    except Exception as exc:
+        logger.exception(
+            "Unexpected combined deck count failure"
+        )
+
+        payload = {
+            "error": "Unable to count all decks.",
+            "error_type": exc.__class__.__name__,
+        }
+
+        if include_error_detail():
+            payload["detail"] = str(exc)
+
+        return Response(
+            payload,
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )

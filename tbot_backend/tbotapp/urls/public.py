@@ -9,6 +9,7 @@ from ..views.cards.cards import (
 from ..views.discord_servers import discord_servers, discord_server_count
 from ..views.decks.decklists import (
     all_decks,
+    all_deck_count,
     decklist_count,
     decklists,
     legacy_decklist_count,
@@ -42,6 +43,11 @@ urlpatterns = [
             all_decks,
             name="all-decks",
         ),
+    path(
+    "all-deck-count/",
+    all_deck_count,
+    name="all-deck-count",
+),
     path(
         "legacy-decks/",
         legacy_decklists,

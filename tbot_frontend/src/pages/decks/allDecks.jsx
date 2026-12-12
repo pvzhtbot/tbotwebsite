@@ -36,15 +36,9 @@ function readSessionCache(key, fallback) {
 
   try {
     const value = window.sessionStorage.getItem(key);
-
-    if (!value) {
-      return fallback;
-    }
-
-    return JSON.parse(value);
+    return value ? JSON.parse(value) : fallback;
   } catch (error) {
     console.warn(`Unable to read session cache "${key}":`, error);
-
     return fallback;
   }
 }
@@ -60,6 +54,7 @@ function writeSessionCache(key, value) {
     console.warn(`Unable to write session cache "${key}":`, error);
   }
 }
+
 function getDeckResults(data) {
   if (Array.isArray(data)) {
     return data;
@@ -67,6 +62,22 @@ function getDeckResults(data) {
 
   if (Array.isArray(data?.decks)) {
     return data.decks;
+  }
+
+  if (Array.isArray(data?.results)) {
+    return data.results;
+  }
+
+  return [];
+}
+
+function getCollectionCards(data) {
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  if (Array.isArray(data?.cards)) {
+    return data.cards;
   }
 
   if (Array.isArray(data?.results)) {
@@ -117,6 +128,100 @@ async function fetchAllDecks(signal) {
     count: Number.isFinite(responseTotal) ? responseTotal : results.length,
   };
 }
+
+async function fetchAllDeckCount(signal) {
+  const response = await fetch(`${API_BASE_URL}/tbotapp/all-deck-count/`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Deck count request failed with status ${response.status}`);
+  }
+
+  const data = await response.json();
+  const count = Number(data?.total ?? data?.count);
+
+  if (!Number.isFinite(count)) {
+    throw new TypeError("The deck count endpoint returned an invalid count.");
+  }
+
+  return count;
+}
+
+function useUserCollection(discordUser, authLoading) {
+  const [userCollection, setUserCollection] = useState([]);
+  const [collectionLoading, setCollectionLoading] = useState(false);
+  const [collectionLoaded, setCollectionLoaded] = useState(false);
+
+  useEffect(() => {
+    if (authLoading) {
+      return undefined;
+    }
+
+    if (!discordUser) {
+      setUserCollection([]);
+      setCollectionLoading(false);
+      setCollectionLoaded(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    const fetchUserCollection = async () => {
+      setCollectionLoading(true);
+      setCollectionLoaded(false);
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
+          method: "GET",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(
+            `User collection request failed with status ${response.status}`,
+          );
+        }
+
+        const data = await response.json();
+
+        setUserCollection(getCollectionCards(data));
+        setCollectionLoaded(true);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Unable to load user collection:", err);
+          setUserCollection([]);
+          setCollectionLoaded(false);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCollectionLoading(false);
+        }
+      }
+    };
+
+    void fetchUserCollection();
+
+    return () => {
+      controller.abort();
+    };
+  }, [discordUser, authLoading]);
+
+  return {
+    userCollection,
+    collectionLoading,
+    collectionLoaded,
+  };
+}
+
 function DeckResults({
   error,
   filteredDecks,
@@ -173,6 +278,43 @@ function DeckResults({
   );
 }
 
+function matchesDeckSource(deck, selectedSource) {
+  if (selectedSource === "All") {
+    return true;
+  }
+
+  const sourceType = String(deck.source_type ?? deck.sourceType ?? "decklist")
+    .trim()
+    .toLowerCase();
+
+  const sourceTypes = {
+    "Tbot Decks": ["decklist", "deck"],
+    "Legacy Decks": ["legacy"],
+    "Public Decks": ["user_deck"],
+  };
+
+  return sourceTypes[selectedSource]?.includes(sourceType) ?? true;
+}
+
+function calculateDeckCost({
+  deck,
+  discordUser,
+  collectionLoaded,
+  collectionLoading,
+  userCollection,
+  allCards,
+}) {
+  if (!discordUser) {
+    return Number(deck.cost) || 0;
+  }
+
+  if (!collectionLoaded || collectionLoading) {
+    return null;
+  }
+
+  return calculateRemainingDeckCost(deck.cards, userCollection, allCards);
+}
+
 function AllDecksPage() {
   const initialDecks = readSessionCache(STORAGE_KEYS.decks, []);
   const initialCards = readSessionCache(STORAGE_KEYS.cards, []);
@@ -184,22 +326,28 @@ function AllDecksPage() {
     Array.isArray(initialDecks) ? initialDecks : [],
   );
 
+  const [allCards, setAllCards] = useState(
+    Array.isArray(initialCards) ? initialCards : [],
+  );
+
   const {
     visible: collectionLoginMessage,
     show: showCollectionLoginMessage,
     hide: hideCollectionLoginMessage,
   } = useTemporaryMessage(4000);
 
-  const [allCards, setAllCards] = useState(
-    Array.isArray(initialCards) ? initialCards : [],
-  );
+  const [totalDecks, setTotalDecks] = useState(() => {
+    const count = Number(initialDeckCount);
 
-  const [totalDecks, setTotalDecks] = useState(
-    initialDeckCount !== null &&
+    return initialDeckCount !== null &&
       initialDeckCount !== undefined &&
-      Number.isFinite(Number(initialDeckCount))
-      ? Number(initialDeckCount)
-      : null,
+      Number.isFinite(count)
+      ? count
+      : null;
+  });
+
+  const [countPending, setCountPending] = useState(
+    initialDeckCount === null || initialDeckCount === undefined,
   );
 
   const [loading, setLoading] = useState(!hasCachedDecks);
@@ -209,13 +357,13 @@ function AllDecksPage() {
     deckKey: null,
     version: 0,
   });
-  const [deckPage, setDeckPage] = useState("All");
 
+  const [deckPage, setDeckPage] = useState("All");
   const [discordUser, setDiscordUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [userCollection, setUserCollection] = useState([]);
-  const [collectionLoading, setCollectionLoading] = useState(false);
-  const [collectionLoaded, setCollectionLoaded] = useState(false);
+
+  const { userCollection, collectionLoading, collectionLoaded } =
+    useUserCollection(discordUser, authLoading);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -260,6 +408,33 @@ function AllDecksPage() {
   useEffect(() => {
     const controller = new AbortController();
 
+    const loadDeckCount = async () => {
+      try {
+        const count = await fetchAllDeckCount(controller.signal);
+
+        setTotalDecks(count);
+        writeSessionCache(STORAGE_KEYS.deckCount, count);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error("Unable to load unique deck count:", err);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCountPending(false);
+        }
+      }
+    };
+
+    void loadDeckCount();
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
     const fetchDiscordUser = async () => {
       try {
         const response = await fetch(
@@ -282,11 +457,7 @@ function AllDecksPage() {
 
         const data = await response.json();
 
-        if (data?.authenticated && data?.user) {
-          setDiscordUser(data.user);
-        } else {
-          setDiscordUser(null);
-        }
+        setDiscordUser(data?.authenticated && data?.user ? data.user : null);
       } catch (err) {
         if (err.name !== "AbortError") {
           console.error("Unable to check Discord authentication:", err);
@@ -344,76 +515,6 @@ function AllDecksPage() {
     };
   }, []);
 
-  useEffect(() => {
-    if (authLoading) {
-      return undefined;
-    }
-
-    if (!discordUser) {
-      setUserCollection([]);
-      setCollectionLoading(false);
-      setCollectionLoaded(false);
-
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    const fetchUserCollection = async () => {
-      setCollectionLoading(true);
-      setCollectionLoaded(false);
-
-      try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/collection/`, {
-          method: "GET",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-          },
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            `User collection request failed with status ${response.status}`,
-          );
-        }
-
-        const data = await response.json();
-
-        let collectionData = [];
-
-        if (Array.isArray(data)) {
-          collectionData = data;
-        } else if (Array.isArray(data?.cards)) {
-          collectionData = data.cards;
-        } else if (Array.isArray(data?.results)) {
-          collectionData = data.results;
-        }
-
-        setUserCollection(collectionData);
-        setCollectionLoaded(true);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          console.error("Unable to load user collection:", err);
-
-          setUserCollection([]);
-          setCollectionLoaded(false);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setCollectionLoading(false);
-        }
-      }
-    };
-
-    void fetchUserCollection();
-
-    return () => {
-      controller.abort();
-    };
-  }, [discordUser, authLoading]);
-
   const sortedDecks = useMemo(() => sortDecks(decks), [decks]);
 
   const collectionMap = useMemo(() => {
@@ -425,17 +526,15 @@ function AllDecksPage() {
   }, [userCollection, collectionLoaded, collectionLoading, discordUser]);
 
   const getDeckCost = useCallback(
-    (deck) => {
-      if (discordUser && collectionLoaded && !collectionLoading) {
-        return calculateRemainingDeckCost(deck.cards, userCollection, allCards);
-      }
-
-      if (discordUser) {
-        return null;
-      }
-
-      return Number(deck.cost) || 0;
-    },
+    (deck) =>
+      calculateDeckCost({
+        deck,
+        discordUser,
+        collectionLoaded,
+        collectionLoading,
+        userCollection,
+        allCards,
+      }),
     [
       discordUser,
       collectionLoaded,
@@ -486,33 +585,10 @@ function AllDecksPage() {
     setDeckPage("All");
   };
 
-  const pageFilteredDecks = useMemo(() => {
-    if (deckPage === "All") {
-      return filteredDecks;
-    }
-
-    return filteredDecks.filter((deck) => {
-      const sourceType = String(
-        deck.source_type ?? deck.sourceType ?? "decklist",
-      )
-        .trim()
-        .toLowerCase();
-
-      if (deckPage === "Tbot Decks") {
-        return sourceType === "decklist" || sourceType === "deck";
-      }
-
-      if (deckPage === "Legacy Decks") {
-        return sourceType === "legacy";
-      }
-
-      if (deckPage === "Public Decks") {
-        return sourceType === "user_deck";
-      }
-
-      return true;
-    });
-  }, [filteredDecks, deckPage]);
+  const pageFilteredDecks = useMemo(
+    () => filteredDecks.filter((deck) => matchesDeckSource(deck, deckPage)),
+    [filteredDecks, deckPage],
+  );
 
   const handleRandomDeck = (deck) => {
     const sourceType = String(deck.source_type ?? deck.sourceType ?? "decklist")
@@ -532,21 +608,20 @@ function AllDecksPage() {
     }));
   };
 
-  if (loading) {
+  if (loading || (countPending && !hasCachedDecks)) {
     return (
       <div className="loading-page">
         <div className="loading-card">
           <div className="loading-spinner" />
-
           <h2>Loading all decks</h2>
-
           <p>Preparing the unified deck browser and loading available decks.</p>
 
           <div className="loading-status">
-            <span>Loading deck data</span>
-
+            <span>Unique decks available</span>
             <strong>
-              {totalDecks !== null ? `${totalDecks} decks` : "Loading..."}
+              {totalDecks !== null
+                ? `${totalDecks.toLocaleString()} decks`
+                : "Calculating..."}
             </strong>
           </div>
         </div>
@@ -682,7 +757,6 @@ function AllDecksPage() {
           {collectionLoginMessage && (
             <div className="collection-login-message">
               <strong>Discord login required</strong>
-
               <span>Log in with Discord to use the Collection filter.</span>
             </div>
           )}

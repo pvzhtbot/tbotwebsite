@@ -1,3 +1,4 @@
+
 import {
   normalizeCardName,
   buildCollectionMap,
@@ -27,25 +28,26 @@ export const RARITY_SPARK_COSTS = {
   common: 0,
 };
 
-export const getCardSparkCost = (card) => {
-  const name = String(
-    card?.card_name ??
-      card?.name ??
-      card?.title ??
-      "",
-  ).trim();
+const MANUAL_COSTS = new Map(
+  Object.entries(CARD_SPARK_COSTS).map(([name, cost]) => [
+    normalizeCardName(name),
+    cost,
+  ]),
+);
 
-  const manualCost = CARD_SPARK_COSTS[name];
+export const getCardSparkCost = (card) => {
+  const name = normalizeCardName(
+    card?.card_name ?? card?.name ?? card?.title ?? "",
+  );
+
+  const manualCost = MANUAL_COSTS.get(name);
 
   if (manualCost !== undefined) {
     return manualCost;
   }
 
   const rarity = String(
-    card?.set_rarity ??
-      card?.setRarity ??
-      card?.rarity ??
-      "",
+    card?.set_rarity ?? card?.setRarity ?? card?.rarity ?? "",
   )
     .trim()
     .toLowerCase();
@@ -62,12 +64,12 @@ export const getCardSparkCost = (card) => {
     return RARITY_SPARK_COSTS.event;
   }
 
-  if (rarity.includes("rare")) {
-    return RARITY_SPARK_COSTS.rare;
-  }
-
   if (rarity.includes("uncommon")) {
     return RARITY_SPARK_COSTS.uncommon;
+  }
+
+  if (rarity.includes("rare")) {
+    return RARITY_SPARK_COSTS.rare;
   }
 
   if (rarity.includes("common")) {
@@ -77,34 +79,116 @@ export const getCardSparkCost = (card) => {
   return null;
 };
 
-export const calculateDeckCost = (deckCards, allCards) => {
-  const requirements = parseDeckCardRequirements(deckCards);
-  const cards = Array.isArray(allCards) ? allCards : [];
+const getCardLookup = (allCards) => {
+  const lookup = new Map();
 
-  let total = 0;
-
-  requirements.forEach((requiredQuantity, cardKey) => {
-    const card = cards.find(
-      (item) =>
-        normalizeCardName(
-          item?.card_name ?? item?.name ?? item?.title,
-        ) === cardKey,
+  (Array.isArray(allCards) ? allCards : []).forEach((card) => {
+    const name = normalizeCardName(
+      card?.card_name ?? card?.name ?? card?.title ?? "",
     );
 
+    if (name && !lookup.has(name)) {
+      lookup.set(name, card);
+    }
+  });
+
+  return lookup;
+};
+
+const calculateCost = (requirements, allCards, getQuantity) => {
+  const cardLookup = getCardLookup(allCards);
+  let total = 0;
+
+  for (const [cardKey, requiredQuantity] of requirements) {
+    const quantity = getQuantity(cardKey, requiredQuantity);
+
+    if (quantity <= 0) {
+      continue;
+    }
+
+    const card = cardLookup.get(cardKey);
+
     if (!card) {
-      return;
+      return null;
     }
 
     const sparkCost = getCardSparkCost(card);
 
     if (sparkCost === null) {
+      return null;
+    }
+
+    total += sparkCost * quantity;
+  }
+
+  return total;
+};
+
+const getRequirements = (cardsSelected) => {
+  if (!Array.isArray(cardsSelected)) {
+    return parseDeckCardRequirements(cardsSelected);
+  }
+
+  const requirements = new Map();
+
+  cardsSelected.forEach((selected) => {
+    if (typeof selected === "string") {
+      const parsed = parseDeckCardRequirements([selected]);
+
+      parsed.forEach((quantity, key) => {
+        requirements.set(
+          key,
+          (requirements.get(key) || 0) + quantity,
+        );
+      });
+
       return;
     }
 
-    total += requiredQuantity * sparkCost;
+    if (!selected || typeof selected !== "object") {
+      return;
+    }
+
+    const name =
+      selected.value ??
+      selected.card_name ??
+      selected.cardName ??
+      selected.name ??
+      selected.title ??
+      selected.card?.card_name ??
+      selected.card?.name;
+
+    const key = normalizeCardName(name);
+
+    if (!key) {
+      return;
+    }
+
+    const quantity = Number(
+      selected.count ?? selected.quantity ?? selected.amount ?? 1,
+    );
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      return;
+    }
+
+    requirements.set(
+      key,
+      (requirements.get(key) || 0) + quantity,
+    );
   });
 
-  return total;
+  return requirements;
+};
+
+export const calculateDeckCost = (cardsSelected, allCards) => {
+  const requirements = getRequirements(cardsSelected);
+
+  return calculateCost(
+    requirements,
+    allCards,
+    (_cardKey, requiredQuantity) => requiredQuantity,
+  );
 };
 
 export const calculateRemainingDeckCost = (
@@ -113,42 +197,21 @@ export const calculateRemainingDeckCost = (
   allCards,
   existingCollectionMap = null,
 ) => {
-  const requirements = parseDeckCardRequirements(deckCards);
+  const requirements = getRequirements(deckCards);
+
   const ownedCards =
     existingCollectionMap instanceof Map
       ? existingCollectionMap
       : buildCollectionMap(userCollection);
 
-  const cards = Array.isArray(allCards) ? allCards : [];
+  return calculateCost(
+    requirements,
+    allCards,
+    (cardKey, requiredQuantity) => {
+      const ownedQuantity = Number(ownedCards.get(cardKey)) || 0;
 
-  let total = 0;
-
-  requirements.forEach((requiredQuantity, cardKey) => {
-    const card = cards.find(
-      (item) =>
-        normalizeCardName(
-          item?.card_name ?? item?.name ?? item?.title,
-        ) === cardKey,
-    );
-
-    if (!card) {
-      return;
-    }
-
-    const ownedQuantity = Number(ownedCards.get(cardKey)) || 0;
-    const missingQuantity = Math.max(
-      0,
-      requiredQuantity - ownedQuantity,
-    );
-
-    const sparkCost = getCardSparkCost(card);
-
-    if (sparkCost === null) {
-      return;
-    }
-
-    total += missingQuantity * sparkCost;
-  });
-
-  return total;
+      return Math.max(0, requiredQuantity - ownedQuantity);
+    },
+  );
 };
+

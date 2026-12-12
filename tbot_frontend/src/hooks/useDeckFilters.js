@@ -258,37 +258,42 @@ export default function useDeckFilters({
     ],
   );
 
-const getDeckCost = useCallback(
-  (deck) => {
-    if (!discordUser) {
-      return Number(deck?.cost) || 0;
-    }
+  const hasCompleteCollection = useMemo(
+    () => hasFullCollection(decks, collectionMap),
+    [decks, collectionMap],
+  );
 
-    if (!collectionLoaded || collectionLoading) {
-      return null;
-    }
+  const getDeckCost = useCallback(
+    (deck) => {
+      if (!discordUser) {
+        return Number(deck?.cost) || 0;
+      }
 
-    if (hasFullCollection(decks, collectionMap)) {
-      return Number(deck?.cost) || 0;
-    }
+      if (!collectionLoaded || collectionLoading) {
+        return null;
+      }
 
-    return calculateRemainingDeckCost(
-      deck?.cards,
+      if (hasCompleteCollection) {
+        return Number(deck?.cost) || 0;
+      }
+
+      return calculateRemainingDeckCost(
+        deck?.cards,
+        userCollection,
+        allCards,
+        collectionMap,
+      );
+    },
+    [
+      discordUser,
+      collectionLoaded,
+      collectionLoading,
+      hasCompleteCollection,
       userCollection,
       allCards,
       collectionMap,
-    );
-  },
-  [
-    discordUser,
-    collectionLoaded,
-    collectionLoading,
-    userCollection,
-    allCards,
-    collectionMap,
-    catalog,
-  ],
-);
+    ],
+  );
   const filteredDecks = useMemo(
     () =>
       filterDecks({

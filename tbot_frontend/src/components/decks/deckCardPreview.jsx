@@ -149,17 +149,18 @@ function DeckCardPreview({
   userCollection = [],
   collectionLoaded = false,
   discordUser = null,
+  showSource = false,
 }) {
-  const sourceType = String(
-    deck.source_type || deck.sourceType || "",
-  ).toLowerCase();
+  const sourceType = String(deck.source_type || deck.sourceType || "deck")
+    .trim()
+    .toLowerCase();
 
-  let savedDeckSource = "Decklists";
+  let deckSource = "Tbot Deck";
 
-  if (sourceType === "user_deck") {
-    savedDeckSource = "User Decks";
+  if (sourceType === "user_deck" || sourceType === "user") {
+    deckSource = "Public Deck";
   } else if (sourceType === "legacy") {
-    savedDeckSource = "Legacy Decks";
+    deckSource = "Legacy Deck";
   }
 
   const remainingCost =
@@ -250,8 +251,10 @@ function DeckCardPreview({
           </p>
         )}
 
-        {isSavedDeck && (
-          <div className="saved-deck-source">Saved from: {savedDeckSource}</div>
+        {(isSavedDeck || showSource) && (
+          <div className="saved-deck-source">
+            {"Source:"} {deckSource}
+          </div>
         )}
 
         {isAdmin && hasValue(ownerName) && (

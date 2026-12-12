@@ -201,7 +201,7 @@ function FeaturedDecks() {
             autoOpen={false}
             featuredLink={{
               label: "View More Decks",
-              href: "/decklists",
+              href: "/decks",
             }}
           />
         </div>

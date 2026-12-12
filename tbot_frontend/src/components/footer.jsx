@@ -55,7 +55,7 @@ function Footer({ credits }) {
           <br />
           Credit to <span className="footer-highlight">Flowerr</span> on Discord for footer, homepage, card explanations backgrounds and credit to <span className="footer-highlight"> LumpyMilkTea</span> for Tbot Grinch Icon. 
           <br />
-          Credit to <span className="footer-highlight">AirheadZ</span> for banners on the following pages: Decklists, Legacy Decks, Public Decks and Card Info
+          Credit to <span className="footer-highlight">AirheadZ</span> for banners on the following pages: Decks, Decklists, Legacy Decks, Public Decks and Card Info
         </p>
 
         {customStatus && (

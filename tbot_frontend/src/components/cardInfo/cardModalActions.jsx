@@ -10,75 +10,51 @@ function CardModalActions({
   featuredLink = null,
 }) {
   const [copied, setCopied] = useState(false);
-  const [deckDestination, setDeckDestination] = useState(null);
+  const [hasMatchingDecks, setHasMatchingDecks] = useState(false);
 
   const cardName = String(card?.card_name || "").trim();
 
   useEffect(() => {
     if (!cardName || showShareHero) {
-      setDeckDestination(null);
+      setHasMatchingDecks(false);
       return;
     }
 
     const controller = new AbortController();
 
-    function getDecks(data, keys = []) {
-      if (Array.isArray(data)) return data;
-
-      for (const key of keys) {
-        if (Array.isArray(data?.[key])) {
-          return data[key];
-        }
-      }
-
-      return [];
-    }
-
-    function hasMatchingDecks(data, name, keys = []) {
-      return (
-        filterDecks({
-          decks: getDecks(data, keys),
-          search: name,
-        }).length > 0
-      );
-    }
-
     const findMatchingDecks = async () => {
-      setDeckDestination(null);
+      setHasMatchingDecks(false);
 
       try {
-        const mainResponse = await fetch(`${API_BASE_URL}/tbotapp/decks/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/all-decks/`, {
           signal: controller.signal,
         });
 
-        if (mainResponse.ok) {
-          const mainData = await mainResponse.json();
-
-          if (hasMatchingDecks(mainData, cardName, ["results"])) {
-            setDeckDestination("decklists");
-            return;
-          }
+        if (!response.ok) {
+          return;
         }
-      } catch (err) {
-        if (err.name === "AbortError") return;
-      }
 
-      try {
-        const publicResponse = await fetch(
-          `${API_BASE_URL}/tbotapp/community-decks/`,
-          { signal: controller.signal },
+        const data = await response.json();
+
+        let decks = [];
+
+        if (Array.isArray(data)) {
+          decks = data;
+        } else if (Array.isArray(data?.decks)) {
+          decks = data.decks;
+        } else if (Array.isArray(data?.results)) {
+          decks = data.results;
+        }
+
+        setHasMatchingDecks(
+          filterDecks({
+            decks,
+            search: cardName,
+          }).length > 0,
         );
-
-        if (!publicResponse.ok) return;
-
-        const publicData = await publicResponse.json();
-
-        if (hasMatchingDecks(publicData, cardName, ["decks", "results"])) {
-          setDeckDestination("publicdecks");
-        }
       } catch (err) {
         if (err.name !== "AbortError") {
-          console.error("Failed to check public decks", err);
+          console.error("Failed to check decks", err);
         }
       }
     };
@@ -107,15 +83,19 @@ function CardModalActions({
   };
 
   const findDecks = () => {
-    if (!cardName || !deckDestination) return;
+    if (!cardName || !hasMatchingDecks) {
+      return;
+    }
 
     const search = new URLSearchParams({ search: cardName });
 
-    window.location.assign(`/${deckDestination}?${search.toString()}`);
+    window.location.assign(`/decks?${search.toString()}`);
   };
 
   const downloadCard = () => {
-    if (!card?.thumbnail) return;
+    if (!card?.thumbnail) {
+      return;
+    }
 
     const params = new URLSearchParams({
       image: card.thumbnail,
@@ -141,7 +121,6 @@ function CardModalActions({
         </button>
       )}
 
-
       {card?.thumbnail && (
         <button
           type="button"
@@ -152,7 +131,7 @@ function CardModalActions({
         </button>
       )}
 
-      {!showShareHero && deckDestination && (
+      {!showShareHero && hasMatchingDecks && (
         <button
           type="button"
           className="share-card-btn find-decks-btn"
@@ -161,7 +140,7 @@ function CardModalActions({
           Find {cardName} Decks
         </button>
       )}
-      
+
       {featuredLink?.href && (
         <button
           type="button"

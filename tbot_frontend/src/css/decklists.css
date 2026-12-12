@@ -224,7 +224,8 @@
   z-index: 20;
   overflow: visible;
 }
-.filters.missing-deck-filters {
+.filters.missing-deck-filters,
+.filters.deck-page-filters {
   grid-template-columns: repeat(7, minmax(0, 1fr)) auto;
 }
 .select-wrapper {
@@ -406,8 +407,17 @@
   .deck-content {
     padding: 30px;
   }
-  .filters.missing-deck-filters {
+  .filters.missing-deck-filters,
+  .filters.deck-page-filters {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filters.missing-deck-filters .clear-filter-btn,
+  .filters.deck-page-filters .clear-filter-btn {
+    grid-column: 1 / -1;
+    min-height: 48px;
+    border-left: none;
+    border-top: 1px solid #333;
   }
   .deck-card {
     padding: 16px;

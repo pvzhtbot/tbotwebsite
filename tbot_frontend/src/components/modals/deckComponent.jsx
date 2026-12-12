@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-
 import { useSearchParams } from "react-router-dom";
 
 import { API_BASE_URL } from "../../utils/api";
@@ -15,13 +14,10 @@ import {
 } from "../../utils/deckCardHelpers";
 
 import { useDiscordLoginStatus } from "../../hooks/useDiscordLoginStatus";
-
 import { useDeckSuggestion } from "../../hooks/useDeckSuggestion";
 
 import AddDeckModal from "../modals/addDeckModal";
-
 import DeckCardPreview from "../decks/deckCardPreview";
-
 import DeckCardModal from "../decks/deckCardModal";
 
 import "../../css/deck/deckListing.css";
@@ -31,8 +27,91 @@ import "../../css/deck/deckModal.css";
 
 import { removeSavedDeck, saveDeck } from "../../utils/savedDecks";
 
+function resolveDeckSource({ showSource, deckSource, isUserDeck, legacy }) {
+  if (!showSource) return "";
+  if (deckSource) return deckSource;
+  if (isUserDeck) return "Public Deck";
+  if (legacy) return "Legacy Deck";
+
+  return "Tbot Deck";
+}
+
+function resolveSourceType(deck, legacy, isUserDeck) {
+  let defaultSourceType = "deck";
+
+  if (legacy) {
+    defaultSourceType = "legacy";
+  } else if (isUserDeck) {
+    defaultSourceType = "user_deck";
+  }
+
+  return String(deck.source_type ?? deck.sourceType ?? defaultSourceType)
+    .trim()
+    .toLowerCase();
+}
+
+function resolveDeckId(deck, sourceType) {
+  const sourceId = deck.source_deck_id ?? deck.sourceDeckId;
+
+  if (sourceType === "user_deck") {
+    return sourceId ?? deck.id ?? deck.deckid ?? "";
+  }
+
+  return sourceId ?? deck.deckid ?? deck.deckID ?? deck.deckId ?? deck.id ?? "";
+}
+
+function matchesDeckUrl(urlDeck, deckKey, shareDeckKey) {
+  const normalizedUrlDeck = normalizeDeckShareValue(urlDeck);
+
+  if (!normalizedUrlDeck) return false;
+
+  return (
+    normalizedUrlDeck === normalizeDeckShareValue(deckKey) ||
+    normalizedUrlDeck === normalizeDeckShareValue(shareDeckKey)
+  );
+}
+
+function getDeckModalAction({
+  addMode,
+  deckKey,
+  isAdmin,
+  urlDeck,
+  shareDeckKey,
+  autoOpen,
+  randomOpen,
+}) {
+  if (addMode) return "open";
+  if (!deckKey) return "close";
+  if (isAdmin) return "none";
+  if (matchesDeckUrl(urlDeck, deckKey, shareDeckKey)) return "open";
+
+  return !autoOpen && !randomOpen ? "close" : "none";
+}
+
+function getCacheBustedImageUrl(image, updatedDate) {
+  const imageUrl = getImageUrl(image);
+
+  if (!imageUrl || imageUrl.startsWith("blob:") || !updatedDate) {
+    return imageUrl;
+  }
+
+  try {
+    const url = new URL(imageUrl, window.location.origin);
+    url.searchParams.set("v", updatedDate);
+
+    return url.toString();
+  } catch {
+    return imageUrl;
+  }
+}
+
+function shouldCloseDeckModal(event, editSavingLocal, editSaving) {
+  return event.key === "Escape" && !editSavingLocal && !editSaving;
+}
+
 function DeckCard({
   decklist,
+  deckSource,
   admin = false,
   adminMode = false,
   addMode = false,
@@ -65,64 +144,31 @@ function DeckCard({
   hideShare = false,
   versionSource,
   hidePublicProfile = false,
+  showSource = false,
   canManageVersions: canManageVersionsProp = false,
 }) {
   const deck = decklist ?? {};
 
   const isAdmin = admin || adminMode;
-
   const canManageVersions = isAdmin || (isUserDeck && canManageVersionsProp);
 
   const [heroColor1, heroColor2] = getHeroColors(deck.hero);
 
-  let defaultSourceType = "deck";
-
-  if (legacy) {
-    defaultSourceType = "legacy";
-  } else if (isUserDeck) {
-    defaultSourceType = "user_deck";
-  }
-
-  const sourceType = String(
-    deck.source_type ?? deck.sourceType ?? defaultSourceType,
-  )
-    .trim()
-    .toLowerCase();
+  const sourceType = resolveSourceType(deck, legacy, isUserDeck);
 
   const resolvedVersionSource =
     versionSource ?? (sourceType === "decklist" ? "deck" : sourceType);
 
-  const sourceDeckId =
-    sourceType === "user_deck"
-      ? (deck.source_deck_id ??
-        deck.sourceDeckId ??
-        deck.id ??
-        deck.deckid ??
-        "")
-      : (deck.source_deck_id ??
-        deck.sourceDeckId ??
-        deck.deckid ??
-        deck.deckID ??
-        deck.deckId ??
-        deck.id ??
-        "");
-
+  const sourceDeckId = resolveDeckId(deck, sourceType);
   const deckId = sourceDeckId;
+  const versionDeckId = resolveDeckId(deck, resolvedVersionSource);
 
-  const versionDeckId =
-    resolvedVersionSource === "user_deck"
-      ? (deck.source_deck_id ??
-        deck.sourceDeckId ??
-        deck.id ??
-        deck.deckid ??
-        "")
-      : (deck.source_deck_id ??
-        deck.sourceDeckId ??
-        deck.deckid ??
-        deck.deckID ??
-        deck.deckId ??
-        deck.id ??
-        "");
+  const resolvedDeckSource = resolveDeckSource({
+    showSource,
+    deckSource,
+    isUserDeck,
+    legacy,
+  });
 
   const deckKey = String(deckId || deck.name || "").trim();
 
@@ -134,22 +180,6 @@ function DeckCard({
     .replace(/-$/, "");
 
   const shareDeckKey = deckName ? `${deckName}-${deckKey}` : deckKey;
-
-  const isDeckUrlMatch = (urlDeck) => {
-    const normalizedUrlDeck = normalizeDeckShareValue(urlDeck);
-
-    if (!normalizedUrlDeck) {
-      return false;
-    }
-
-    const normalizedDeckKey = normalizeDeckShareValue(deckKey);
-    const normalizedShareDeckKey = normalizeDeckShareValue(shareDeckKey);
-
-    return (
-      normalizedUrlDeck === normalizedDeckKey ||
-      normalizedUrlDeck === normalizedShareDeckKey
-    );
-  };
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -192,32 +222,6 @@ function DeckCard({
     setIsLoggedIn,
   });
 
-  const getCacheBustedImageUrl = (image, updatedDate) => {
-    const imageUrl = getImageUrl(image);
-
-    if (!imageUrl) {
-      return imageUrl;
-    }
-
-    if (imageUrl.startsWith("blob:")) {
-      return imageUrl;
-    }
-
-    if (!updatedDate) {
-      return imageUrl;
-    }
-
-    try {
-      const url = new URL(imageUrl, window.location.origin);
-
-      url.searchParams.set("v", updatedDate);
-
-      return url.toString();
-    } catch {
-      return imageUrl;
-    }
-  };
-
   const deckImage = getCacheBustedImageUrl(deck.image, deck.updated_date);
 
   const description = hasValue(deck.description)
@@ -227,30 +231,20 @@ function DeckCard({
   const ownerName = getOwnerName(deck);
 
   useEffect(() => {
-    if (addMode) {
-      setOpen(true);
-      return;
-    }
+    const action = getDeckModalAction({
+      addMode,
+      deckKey,
+      isAdmin,
+      urlDeck: searchParams.get("deck"),
+      shareDeckKey,
+      autoOpen,
+      randomOpen,
+    });
 
-    if (!deckKey) {
-      setOpen(false);
-      setEditing(false);
-      return;
-    }
-
-    if (isAdmin) {
-      return;
-    }
-
-    const urlDeck = searchParams.get("deck");
-
-    if (isDeckUrlMatch(urlDeck)) {
+    if (action === "open") {
       setOpen(true);
       setEditing(false);
-      return;
-    }
-
-    if (!autoOpen && !randomOpen) {
+    } else if (action === "close") {
       setOpen(false);
       setEditing(false);
     }
@@ -269,12 +263,7 @@ function DeckCard({
   }, [deck.image]);
 
   useEffect(() => {
-    if (!open) {
-      document.body.style.overflow = "";
-      return;
-    }
-
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = open ? "hidden" : "";
 
     return () => {
       document.body.style.overflow = "";
@@ -282,12 +271,10 @@ function DeckCard({
   }, [open]);
 
   useEffect(() => {
-    if (!open) {
-      return;
-    }
+    if (!open) return;
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !editSavingLocal && !editSaving) {
+      if (shouldCloseDeckModal(event, editSavingLocal, editSaving)) {
         closeModal();
       }
     };
@@ -300,9 +287,7 @@ function DeckCard({
   }, [open, editSavingLocal, editSaving]);
 
   useEffect(() => {
-    if (!editing) {
-      return;
-    }
+    if (!editing) return;
 
     setEditImgError(false);
 
@@ -312,14 +297,17 @@ function DeckCard({
   }, [editing, deck.image, editImageFile]);
 
   useEffect(() => {
-    if (randomOpenKey > 0 && lastRandomOpenKey.current !== randomOpenKey) {
-      lastRandomOpenKey.current = randomOpenKey;
-      setRandomOpen(true);
-      setOpen(true);
-      setEditing(false);
-      onRandomOpen?.();
+    if (randomOpenKey <= 0 || lastRandomOpenKey.current === randomOpenKey) {
+      return;
     }
+
+    lastRandomOpenKey.current = randomOpenKey;
+    setRandomOpen(true);
+    setOpen(true);
+    setEditing(false);
+    onRandomOpen?.();
   }, [randomOpenKey, onRandomOpen]);
+
   const openModal = () => {
     if (addMode) {
       setOpen(true);
@@ -351,11 +339,7 @@ function DeckCard({
 
     if (addMode) {
       setOpen(false);
-
-      if (typeof onComplete === "function") {
-        onComplete(null);
-      }
-
+      onComplete?.(null);
       return;
     }
 
@@ -370,7 +354,10 @@ function DeckCard({
     const currentVersion = searchParams.get("version");
 
     const shouldRemoveDeck =
-      !isAdmin && !autoOpen && currentDeck && isDeckUrlMatch(currentDeck);
+      !isAdmin &&
+      !autoOpen &&
+      currentDeck &&
+      matchesDeckUrl(currentDeck, deckKey, shareDeckKey);
 
     if (shouldRemoveDeck || currentVersion) {
       const next = new URLSearchParams(searchParams);
@@ -388,6 +375,7 @@ function DeckCard({
       setSearchParams(next);
     }
   };
+
   const handleVersionUrlChange = (versionNumber) => {
     const next = new URLSearchParams(searchParams);
 
@@ -399,23 +387,16 @@ function DeckCard({
 
     setSearchParams(next);
   };
-  const handleSaveDeck = async () => {
-    if (isSavedDeck) {
-      return;
-    }
 
-    if (checkingLogin) {
-      return;
-    }
+  const handleSaveDeck = async () => {
+    if (isSavedDeck || checkingLogin) return;
 
     if (!isLoggedIn) {
       setSaveMessage("Please log in with Discord to save decks.");
       return;
     }
 
-    if (!deckId || savingDeck || deckSaved) {
-      return;
-    }
+    if (!deckId || savingDeck || deckSaved) return;
 
     setSavingDeck(true);
     setSaveMessage("");
@@ -424,7 +405,6 @@ function DeckCard({
       const result = await saveDeck(sourceType, deckId);
 
       setDeckSaved(true);
-
       setSaveMessage(
         result.message || `${deck.name || "Deck"} was saved to your profile.`,
       );
@@ -437,22 +417,14 @@ function DeckCard({
   };
 
   const handleRemoveSavedDeck = async () => {
-    if (!isSavedDeck) {
-      return;
-    }
-
-    if (checkingLogin) {
-      return;
-    }
+    if (!isSavedDeck || checkingLogin) return;
 
     if (!isLoggedIn) {
       setSaveMessage("Please log in with Discord to remove saved decks.");
       return;
     }
 
-    if (!deckId || savingDeck) {
-      return;
-    }
+    if (!deckId || savingDeck) return;
 
     setSavingDeck(true);
     setSaveMessage("");
@@ -464,9 +436,7 @@ function DeckCard({
         `${deck.name || "Deck"} was removed from your saved decks.`,
       );
 
-      if (typeof onRemoveSaved === "function") {
-        onRemoveSaved(deck);
-      }
+      onRemoveSaved?.(deck);
     } catch (error) {
       console.error("Unable to remove saved deck:", error);
       setSaveMessage(error.message || "Unable to remove saved deck.");
@@ -484,9 +454,7 @@ function DeckCard({
   const isSaving = editSavingLocal || editSaving;
 
   const startEditing = () => {
-    if (!isAdmin || isSaving) {
-      return;
-    }
+    if (!isAdmin || isSaving) return;
 
     setEditImageFile(null);
     setEditImagePreview(deck.image ?? "");
@@ -495,9 +463,7 @@ function DeckCard({
   };
 
   const cancelEditing = () => {
-    if (editSavingLocal || editSaving) {
-      return;
-    }
+    if (isSaving) return;
 
     resetEditImageState();
     setEditing(false);
@@ -508,14 +474,9 @@ function DeckCard({
 
     setEditImgError(false);
 
-    if (!file) {
-      setEditImageFile(null);
-      setEditImagePreview(deck.image ?? "");
-      return;
-    }
+    if (!file?.type?.startsWith("image/")) {
+      event.target.value = file ? "" : event.target.value;
 
-    if (!file.type.startsWith("image/")) {
-      event.target.value = "";
       setEditImageFile(null);
       setEditImagePreview(deck.image ?? "");
       return;
@@ -581,15 +542,11 @@ function DeckCard({
   };
 
   const handleDelete = () => {
-    if (typeof onDelete === "function") {
-      onDelete(deck);
-    }
+    onDelete?.(deck);
   };
 
   const handleShare = async (version = null) => {
-    if (isAdmin || !deckKey) {
-      return;
-    }
+    if (isAdmin || !deckKey) return;
 
     const shareUrl = getDeckCardShareUrl({
       deck,
@@ -606,9 +563,7 @@ function DeckCard({
       deckbuilder,
     });
 
-    if (!shareUrl) {
-      return;
-    }
+    if (!shareUrl) return;
 
     if (version?.version_number) {
       shareUrl.searchParams.set("version", String(version.version_number));
@@ -647,9 +602,7 @@ function DeckCard({
   };
 
   const handleAddComplete = (result) => {
-    if (typeof onComplete === "function") {
-      onComplete(result);
-    }
+    onComplete?.(result);
 
     if (result) {
       setOpen(false);
@@ -657,19 +610,15 @@ function DeckCard({
   };
 
   const handleEditComplete = (result) => {
-    if (!result) {
-      return;
-    }
+    if (!result) return;
 
     resetEditImageState();
     setEditing(false);
   };
 
-  if (addMode) {
-    if (!open) {
-      return null;
-    }
+  if (addMode && !open) return null;
 
+  if (addMode) {
     return (
       <AddDeckModal
         open={open}
@@ -699,6 +648,7 @@ function DeckCard({
         heroColor1={heroColor1}
         heroColor2={heroColor2}
         isSavedDeck={isSavedDeck}
+        showSource={showSource}
         isAdmin={isAdmin}
         ownerName={ownerName}
         onOpen={openModal}
@@ -733,6 +683,9 @@ function DeckCard({
         showPublicProfile={isUserDeck && !isSavedDeck && !hidePublicProfile}
         deckbuilderName={deckbuilderName}
         profileSlug={decklist?.profile_slug || ""}
+        deckSource={resolvedDeckSource}
+        heroColor1={heroColor1}
+        heroColor2={heroColor2}
         creatorName={
           decklist?.display_name ||
           decklist?.creator_name ||

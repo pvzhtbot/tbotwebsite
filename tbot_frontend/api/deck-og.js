@@ -23,7 +23,7 @@ const PAGE_METADATA = {
     title: "Card Information - Tbot",
     description:
       "Search and explore Plants vs. Zombies Heroes cards, abilities, stats, traits, sets, and rarities.",
-    image: "https://cdn.pvzhtbot.com/art/airheadz/card_info_banner.webp"
+    image: "https://cdn.pvzhtbot.com/art/airheadz/card_info_banner.webp",
   },
   "/heroinfo": {
     title: "Hero Information - Tbot",
@@ -90,18 +90,23 @@ const PAGE_METADATA = {
     description:
       "Explore Plants vs. Zombies Heroes servers for tournaments, deck building, strategy, and connecting with other players.",
   },
-  "/deckguidelines":{
+  "/deckguidelines": {
     title: "Deck Guidelines - Tbot",
-    description: "Please review these following guides and requirements before submitting a PvZ Heroes deck to the Tbot database."
+    description:
+      "Please review these following guides and requirements before submitting a PvZ Heroes deck to the Tbot database.",
   },
-  "/deckclassic":{
+  "/deckclassic": {
     title: "Deck Classic - Tbot",
-    description: "The Tbot Deck Classic is an monthly event where Tbone will pick 5 random plant decks and 5 random zombie decks from public decks. and play them into ladder until the deck loses. Read more about the event and how to enter below!"
-  }
+    description:
+      "The Tbot Deck Classic is an monthly event where Tbone will pick 5 random plant decks and 5 random zombie decks from public decks. and play them into ladder until the deck loses. Read more about the event and how to enter below!",
+  },
 };
 function getStaticMetadata(pathname) {
-  const normalizedPath =
-    String(pathname || "/").replace(/\/+$/, "") || "/";
+  let normalizedPath = String(pathname || "/");
+
+  while (normalizedPath.length > 1 && normalizedPath.endsWith("/")) {
+    normalizedPath = normalizedPath.slice(0, -1);
+  }
 
   return PAGE_METADATA[normalizedPath] || null;
 }
@@ -592,6 +597,58 @@ async function fetchJson(url) {
     return null;
   }
 }
+function getNextPageUrl(next, currentUrl, visited) {
+  if (!next) {
+    return null;
+  }
+
+  try {
+    const nextUrl = new URL(next, currentUrl).toString();
+
+    if (visited.has(nextUrl)) {
+      console.error("Repeated pagination URL:", nextUrl);
+      return null;
+    }
+
+    return nextUrl;
+  } catch (error) {
+    console.error("Invalid pagination URL:", next, error);
+    return null;
+  }
+}
+
+async function fetchAllJson(url) {
+  const results = [];
+  const visited = new Set();
+  let nextUrl = url;
+
+  while (nextUrl && !visited.has(nextUrl)) {
+    visited.add(nextUrl);
+
+    const data = await fetchJson(nextUrl);
+
+    if (data === null) {
+      return null;
+    }
+
+    const pageResults = Array.isArray(data)
+      ? data
+      : data?.results || data?.decks || data?.user_decks || data?.versions;
+
+    if (!Array.isArray(pageResults)) {
+      return results.length ? results : data;
+    }
+
+    results.push(...pageResults);
+    nextUrl = getNextPageUrl(data.next, nextUrl, visited);
+
+    if (data.next && !nextUrl) {
+      return null;
+    }
+  }
+
+  return results;
+}
 async function resolveDeckVersionMetadata(deck, sourceType, versionNumber) {
   if (!deck || !versionNumber) {
     return deckToOg(deck);
@@ -612,15 +669,14 @@ async function resolveDeckVersionMetadata(deck, sourceType, versionNumber) {
     `${encodeURIComponent(sourceType)}/` +
     `${encodeURIComponent(deckId)}/`;
 
-  const versionsData = await fetchJson(versionUrl);
+  const versionsData = await fetchAllJson(versionUrl);
 
   const versions = Array.isArray(versionsData)
     ? versionsData
     : versionsData?.results || versionsData?.versions || [];
 
   const version = versions.find(
-    (item) =>
-      String(item.version_number) === String(versionNumber),
+    (item) => String(item.version_number) === String(versionNumber),
   );
 
   if (!version) {
@@ -629,7 +685,7 @@ async function resolveDeckVersionMetadata(deck, sourceType, versionNumber) {
 
   return deckToOg({
     ...deck,
-    ...(version.data),
+    ...version.data,
   });
 }
 async function fetchProfile(slug) {
@@ -649,7 +705,7 @@ async function fetchProfileDecks(slug) {
 
   const encodedSlug = encodeURIComponent(String(slug).trim());
 
-  return fetchJson(`${API}/tbotapp/account/${encodedSlug}/decks/`);
+  return fetchAllJson(`${API}/tbotapp/account/${encodedSlug}/decks/`);
 }
 
 async function resolveProfileMetadata(pathname, query) {
@@ -661,12 +717,8 @@ async function resolveProfileMetadata(pathname, query) {
     const deck = findDeckInList(data, deckKey);
 
     if (deck) {
-  return resolveDeckVersionMetadata(
-    deck,
-    "user_deck",
-    query.version,
-  );
-}
+      return resolveDeckVersionMetadata(deck, "user_deck", query.version);
+    }
   }
 
   const profile = await fetchProfile(slug);
@@ -707,8 +759,6 @@ async function resolveSharedDeckMetadata(pathname, query) {
   return data ? deckToOg(data.deck || null) : null;
 }
 
-
-
 async function resolvePublicDeckMetadata(query, fallbackPath = "/publicdecks") {
   const deckKey = query.deck;
 
@@ -717,18 +767,14 @@ async function resolvePublicDeckMetadata(query, fallbackPath = "/publicdecks") {
   }
 
   const [regularData, communityData] = await Promise.all([
-    fetchJson(`${API}/tbotapp/decks/`),
-    fetchJson(`${API}/tbotapp/community-decks/`),
+    fetchAllJson(`${API}/tbotapp/decks/`),
+    fetchAllJson(`${API}/tbotapp/community-decks/`),
   ]);
 
   const regularDeck = findDeckInList(regularData, deckKey);
 
   if (regularDeck) {
-    return resolveDeckVersionMetadata(
-      regularDeck,
-      "deck",
-      query.version,
-    );
+    return resolveDeckVersionMetadata(regularDeck, "deck", query.version);
   }
 
   const communityDeck = findDeckInList(communityData, deckKey);
@@ -745,28 +791,21 @@ async function resolvePublicDeckMetadata(query, fallbackPath = "/publicdecks") {
   return getStaticMetadata(fallbackPath);
 }
 
-
 async function resolveDeckListMetadata(pathname, query) {
   const deckKey = query.deck;
 
   if (!deckKey) return getStaticMetadata(pathname);
 
-  const endpoint =
-    pathname === "/decklists" ? "decks" : "legacy-decks";
+  const endpoint = pathname === "/decklists" ? "decks" : "legacy-decks";
 
-  const data = await fetchJson(`${API}/tbotapp/${endpoint}/`);
+  const data = await fetchAllJson(`${API}/tbotapp/${endpoint}/`);
   const deck = findDeckInList(data, deckKey);
 
   if (!deck) return null;
 
-  const sourceType =
-    pathname === "/decklists" ? "deck" : "legacy";
+  const sourceType = pathname === "/decklists" ? "deck" : "legacy";
 
-  return resolveDeckVersionMetadata(
-    deck,
-    sourceType,
-    query.version,
-  );
+  return resolveDeckVersionMetadata(deck, sourceType, query.version);
 }
 
 async function resolveDeckbuilderMetadata(pathname, query) {
@@ -780,7 +819,7 @@ async function resolveDeckbuilderMetadata(pathname, query) {
     const url =
       `${API}/tbotapp/deckbuilders/` + `${encodeURIComponent(name)}/decks/`;
 
-    const data = await fetchJson(url);
+    const data = await fetchAllJson(url);
     const deck = findDeckInList(data, deckKey);
 
     if (deck) return deckToOg(deck);
@@ -805,8 +844,6 @@ async function resolveCardMetadata(query) {
   const data = await fetchJson(`${API}/tbotapp/cards/`);
   return cardToOg(findCardInList(data, query.card));
 }
-
-
 
 async function resolveMetadata(pathname, query) {
   if (pathname === "/" && query.deck) {
@@ -844,8 +881,6 @@ async function resolveMetadata(pathname, query) {
   return getStaticMetadata(pathname);
 }
 
-
-
 function isPrivateRoute(pathname) {
   return PRIVATE_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
@@ -864,14 +899,12 @@ function getPublicSearchParams(searchParams, pathname) {
   return params;
 }
 
-
 function buildPublicUrl(pathname, searchParams) {
   const params = getPublicSearchParams(searchParams, pathname);
   const search = params.toString();
 
   return SITE_URL + pathname + (search ? "?" + search : "");
 }
-
 
 function buildHtml({ title, description, image, url, noindex = false }) {
   const safeTitle = escapeHtml(title);
@@ -1047,9 +1080,7 @@ function buildProfilePath(slug, deck) {
   }
 
   return (
-    profilePath +
-    "?deck=" +
-    encodeURIComponent(String(getQueryValue(deck)))
+    profilePath + "?deck=" + encodeURIComponent(String(getQueryValue(deck)))
   );
 }
 

@@ -4,8 +4,10 @@ import Seo from "../components/seo.jsx";
 import Navbar from "../components/navbar.jsx";
 import Footer from "../components/footer.jsx";
 import FeaturedDecks from "../components/decks/featuredDecks.jsx";
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+
 function HomePage() {
   const [profileSlug, setProfileSlug] = useState("");
 
@@ -41,7 +43,7 @@ function HomePage() {
     <div className="home">
       <Seo
         title="Homepage | Tbot"
-        description="Explore Tbot, a Plants vs. Zombies Heroes community platform featuring decklists, public decks, card and hero databases, deck builders, guides, and more."
+        description="Explore Tbot, a Plants vs. Zombies Heroes community platform featuring a unified deck database, card and hero databases, deck builders, guides, and more."
         canonical="/"
       />
 
@@ -61,43 +63,47 @@ function HomePage() {
           <Link to="/tutorial">New to Tbot? Take the Tutorial </Link>
         </section>
       </section>
+
       <FeaturedDecks />
+
       <section className="features">
         <div className="feature-grid">
           <div className="feature-command">
             <div className="grave-content">
               <h3>Deck Database</h3>
               <p>
-                Browse Tbot's deck collections, including the current community
-                deck database and older decks from previous versions. Filter
-                decks by hero, class, archetype, category, name, and more.
+                Browse Tbot's unified deck database, bringing together community
+                decklists, older decks, and public player decks in one place.
+                Filter decks by hero, class, archetype, category, name, and
+                more.
               </p>
               <div className="grave-links">
-                <Link to="/decklists">Browse Current Decks</Link>
-                <Link to="/legacydecks">Find Older Decks </Link>
+                <Link to="/decks">Browse All Decks</Link>
               </div>
             </div>
           </div>
+
           <div className="feature-command">
             <div className="grave-content">
               <h3>Find Player Decks</h3>
               <p>
-                Browse public PVZH players and discover the decks they have
-                uploaded to the website.
+                Browse public PVZH players, discover the decks they have
+                uploaded, and explore decks shared by the community.
               </p>
               <div className="grave-links">
                 <Link to="/users">Browse Users </Link>
-                <Link to="/publicdecks">Browse Public Decks </Link>
+                <Link to="/publicdecks">Browse Player Decks</Link>
               </div>
             </div>
           </div>
+
           <div className="feature-command">
             <div className="grave-content">
               <h3>Game Information</h3>
               <p>
                 Explore information on heroes and cards. Search cards by class,
                 cost, attack, health, keywords, tribes, set, and rarity, or look
-                up heroes, their classes, and supowers
+                up heroes, their classes, and superpowers.
               </p>
               <div className="grave-links">
                 <Link to="/cardinfo">Search Cards </Link>
@@ -105,6 +111,7 @@ function HomePage() {
               </div>
             </div>
           </div>
+
           <div className="feature-command">
             <div className="grave-content">
               <h3>Keep or Scrap</h3>
@@ -157,6 +164,7 @@ function HomePage() {
               </div>
             </div>
           </div>
+
           <div className="feature-command">
             <div className="grave-content">
               <h3>PvZ Heroes Servers</h3>
@@ -228,13 +236,13 @@ function HomePage() {
               <h3>Suggest a Community Deck</h3>
               <p>
                 Found a great deck on the public decks page? Suggest it for
-                consideration in Tbot's community decklists. Try to read deck
+                consideration in Tbot's official Database. Try to read deck
                 guidelines before submitting please.
               </p>
 
               <div className="grave-links">
-                <Link to="/publicdecks">Public Decks</Link>
-                <Link to="/decklists">Community Decklists</Link>
+                <Link to="/decklists">Browse Tbot's Database</Link>
+                <Link to="/publicdecks"> Browse Public Decks </Link>
                 <Link to="/deckguidelines">Deck Guidelines</Link>
               </div>
             </div>
@@ -272,12 +280,12 @@ function HomePage() {
               <h3>What is Tbot?</h3>
               <p>
                 Tbot is a Plants vs Zombies Heroes website and Discord bot
-                combining decklists, card and hero information, recommendations,
-                personal decks, and collection tools.
+                combining a unified deck database, card and hero information,
+                recommendations, personal decks, and collection tools.
               </p>
             </div>
           </div>
-         
+
           <div className="quick-answer-card">
             <div className="grave-content">
               <h3>Do I need an account?</h3>
@@ -347,7 +355,7 @@ function HomePage() {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Youtube
+                  YouTube
                 </a>
 
                 <a
@@ -367,4 +375,5 @@ function HomePage() {
     </div>
   );
 }
+
 export default HomePage;

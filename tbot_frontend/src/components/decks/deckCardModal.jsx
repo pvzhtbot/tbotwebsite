@@ -517,7 +517,10 @@ function DeckInfoPanel({
   missingCards,
   remainingCost,
   userCollection,
+  deckSource,
   discordUser,
+  heroColor1,
+  heroColor2,
   collectionLoaded,
   tutorialUrl,
   youtubeEmbedUrl,
@@ -573,7 +576,16 @@ function DeckInfoPanel({
           <h2 className="modal-title">
             {removeBudgetCost(deck.name) || "Untitled Deck"}
           </h2>
-          <span className="deck-hero">{deck.hero || "Unknown Hero"}</span>
+          <div
+            className="deck-hero-info"
+            style={{
+              "--hero-color-1": heroColor1,
+              "--hero-color-2": heroColor2,
+            }}
+          >
+            <span className="deck-hero">{deck.hero || "Unknown Hero"}</span>
+            {deckSource && <span className="deck-source">{deckSource}</span>}
+          </div>
         </div>
       </div>
 
@@ -713,6 +725,8 @@ function DeckCardModal(props) {
     savingDeck,
     deckSaved,
     saveMessage,
+    heroColor1,
+    heroColor2,
     startEditing,
     handleDelete,
     cancelEditing,
@@ -740,6 +754,7 @@ function DeckCardModal(props) {
     deckbuilderName = "",
     creatorName = "",
     profileSlug = "",
+    deckSource = "",
     featuredLink = null,
   } = props;
 
@@ -1267,6 +1282,7 @@ function DeckCardModal(props) {
                 youtubeEmbedUrl={youtubeEmbedUrl}
                 isAdmin={isAdmin}
                 ownerName={ownerName}
+                deckSource={deckSource}
                 showSuggestDeck={showSuggestDeck}
                 suggestStatus={suggestStatus}
                 suggestMessage={suggestMessage}
@@ -1283,6 +1299,8 @@ function DeckCardModal(props) {
                 versionActionMessage={versionActionMessage}
                 onStartVersionDraft={handleStartVersionDraft}
                 onRestoreVersion={handleRestoreVersion}
+                heroColor1={heroColor1}
+                heroColor2={heroColor2}
                 isHistoricalVersion={viewingOldVersion}
                 versionNumber={viewedVersion?.version_number}
                 onVersionsLoaded={handleVersionsLoaded}

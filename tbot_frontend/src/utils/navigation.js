@@ -23,7 +23,8 @@ const NAVIGATION = [
   {
     label: "Decklists",
     links: [
-      { label: "Decklists", path: "/decklists" },
+      {label: "All Decks", path: "/decks"},
+      { label: "Tbot Decks", path: "/decklists" },
       { label: "Public Decks", path: "/publicdecks" },
       { label: "Legacy Decks", path: "/legacydecks" },
       { label: "Deckbuilders", path: "/deckbuilders" },

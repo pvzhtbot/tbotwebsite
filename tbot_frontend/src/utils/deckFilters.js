@@ -926,21 +926,35 @@ export function getArchetypeOptions(decks = [], filterOptions = {}) {
     ...meta,
   }));
 
+  const selectedArchetypes = (filterOptions.archetype || []).map(
+    (option) => normalizeKey(option?.value),
+  );
+
   decks.forEach((deck) => {
+    if (
+      !matchesDeckFilters(deck, {
+        ...filterOptions,
+        exclude: "archetype",
+      })
+    ) {
+      return;
+    }
+
+    const deckArchetype = normalizeKey(deck?.archetype);
+
+    if (!deckArchetype) {
+      return;
+    }
+
+    const matchesSelected = selectedArchetypes.some((selected) =>
+      deckArchetype.includes(selected),
+    );
+
     options.forEach((option) => {
       if (
-        !matchesDeckFilters(deck, {
-          ...filterOptions,
-          exclude: "archetype",
-          archetypeOption: option,
-        })
+        matchesSelected ||
+        deckArchetype.includes(normalizeKey(option.value))
       ) {
-        return;
-      }
-
-      const deckArchetype = normalizeKey(deck?.archetype);
-
-      if (deckArchetype.includes(normalizeKey(option.value))) {
         option.count += 1;
       }
     });

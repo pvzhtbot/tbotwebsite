@@ -166,14 +166,15 @@ const CollectionContent = ({
     </div>
   );
 };
-const MissingDeckResults = ({
+function MissingDeckResults({
   missingDecks,
   filteredMissingDecks,
   cards,
   allCards,
   collectionLoaded,
   discordUser,
-}) => {
+  showSource,
+}) {
   if (missingDecks.length === 0) {
     return (
       <div className="card-manager-empty">
@@ -202,11 +203,14 @@ const MissingDeckResults = ({
           <DeckCard
             key={`${deck.missingDeckKey}-${normalizeSide(deck.side)}-${getDeckKey(deck)}`}
             decklist={deck}
-            decklists
+            decklists={!deck.isUserDeck}
+            legacy={deck.isLegacy}
+            isUserDeck={deck.isUserDeck}
             allCards={allCards}
             userCollection={cards}
             collectionLoaded={collectionLoaded}
             discordUser={discordUser}
+            showSource
           />
         ))}
       </div>
@@ -316,18 +320,17 @@ const MissingDeckBrowser = ({
           extraFilters={
             <div className="select-wrapper">
               <FilterDropdown
-                label="Page"
+                label="Source"
                 options={[
-                  { value: "All", label: "All Pages" },
                   { value: "Main Decks", label: "Main Decks" },
                   { value: "Legacy Decks", label: "Legacy Decks" },
                   { value: "Public Decks", label: "Public Decks" },
                 ]}
                 value={deckPageValue}
-                onChange={(value) => {
-                  const selected = Array.isArray(value) ? value[0] : value;
+                onChange={(selected) => {
                   setDeckPage(selected?.value || "All");
                 }}
+                multi={false}
               />
             </div>
           }
@@ -372,6 +375,7 @@ const MissingDeckBrowser = ({
         allCards={allCards}
         collectionLoaded={collectionLoaded}
         discordUser={discordUser}
+        showSource
       />
     </>
   );
@@ -460,11 +464,29 @@ const UserCardManager = () => {
   useEffect(() => {
     let cancelled = false;
 
-    const getList = (data, key) => {
+    const getList = (data) => {
       if (Array.isArray(data)) return data;
-      if (Array.isArray(data?.[key])) return data[key];
+      if (Array.isArray(data?.decks)) return data.decks;
       if (Array.isArray(data?.results)) return data.results;
       return [];
+    };
+
+    const getDeckSource = (deck) => {
+      const source = normalizeKey(deck.source_type || deck.source || "");
+
+      if (source.includes("legacy")) {
+        return "Legacy Decks";
+      }
+
+      if (
+        source.includes("userdeck") ||
+        source.includes("community") ||
+        source.includes("public")
+      ) {
+        return "Public Decks";
+      }
+
+      return "Main Decks";
     };
 
     const loadDeckSources = async () => {
@@ -472,26 +494,18 @@ const UserCardManager = () => {
       setMissingDecksError("");
 
       try {
-        const [mainData, legacyData, publicData] = await Promise.all([
-          requestJson(`${API_BASE_URL}/tbotapp/decks/`),
-          requestJson(`${API_BASE_URL}/tbotapp/legacy-decks/`),
-          requestJson(`${API_BASE_URL}/tbotapp/community-decks/`),
-        ]);
+        const data = await requestJson(`${API_BASE_URL}/tbotapp/all-decks/`);
 
-        const allDecks = [
-          ...getList(mainData).map((deck) => ({
+        const allDecks = getList(data).map((deck) => {
+          const missingDeckSource = getDeckSource(deck);
+
+          return {
             ...deck,
-            missingDeckSource: "Main Decks",
-          })),
-          ...getList(legacyData).map((deck) => ({
-            ...deck,
-            missingDeckSource: "Legacy Decks",
-          })),
-          ...getList(publicData, "decks").map((deck) => ({
-            ...deck,
-            missingDeckSource: "Public Decks",
-          })),
-        ];
+            missingDeckSource,
+            isLegacy: missingDeckSource === "Legacy Decks",
+            isUserDeck: missingDeckSource === "Public Decks",
+          };
+        });
 
         if (!cancelled) {
           setSourceDecks(allDecks);
@@ -1021,11 +1035,13 @@ const UserCardManager = () => {
       setDeletingCardId(null);
     }
   };
-  let deckPageValue = [];
-
-  if (deckPage !== "All") {
-    deckPageValue = [{ value: deckPage, label: deckPage }];
-  }
+  const deckPageValue =
+    deckPage === "All"
+      ? null
+      : {
+          value: deckPage,
+          label: deckPage,
+        };
   let sectionSubtitle = `${missingDecks.length} deck${
     missingDecks.length === 1 ? "" : "s"
   } you cannot fully build`;
@@ -1183,6 +1199,7 @@ const UserCardManager = () => {
                 filteredMissingDecks={filteredMissingDecks}
                 cards={cards}
                 allCards={allCards}
+                showSource
               />
             </div>
           )}

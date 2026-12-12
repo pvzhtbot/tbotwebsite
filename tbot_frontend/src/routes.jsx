@@ -33,6 +33,7 @@ import MyBugReports from "./pages/profile/myBugReports.jsx";
 import PublicDecks from "./pages/decks/publicDecks.jsx";
 import DiscordServers from "./pages/discordServers.jsx";
 import DeckGuidelines from "./pages/misc/deckGuidelines.jsx";
+import AllDecksPage from "./pages/decks/allDecks.jsx";
 
 export default function AppRoutes() {
   return (
@@ -43,7 +44,7 @@ export default function AppRoutes() {
       <Route path="/decklists" element={<DecklistsPage />} />
       <Route path="/publicdecks" element={<PublicDecks />} />
       <Route path="/legacydecks" element={<LegacyDecksPage />} />
-
+      <Route path="/decks" element={<AllDecksPage />} />
       <Route path="/cardinfo" element={<CardInfo />} />
       <Route path="/servers" element={<DiscordServers />} />
       <Route path="/keeporscrap" element={<KeepOrScrap />} />

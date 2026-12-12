@@ -446,14 +446,14 @@
     padding: 20px;
   }
 
-  .filters {
+  .filters,
+  .filters.missing-deck-filters,
+  .filters.deck-page-filters {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
   }
-  .filters.missing-deck-filters {
-    grid-template-columns: 1fr;
-  }
+
   .select-wrapper {
     width: 100%;
     min-width: 0;

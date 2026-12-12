@@ -336,6 +336,12 @@ export const getDeckCardShareUrl = ({
     });
   }
 
+  if (window.location.pathname === "/decks") {
+    const shareUrl = createDeckUrl("/decks");
+    shareUrl.searchParams.set("deck", shareDeckKey);
+    return shareUrl;
+  }
+
   if (deckbuilder || decklists || legacy) {
     return createDeckBuilderShareUrl(shareDeckKey);
   }

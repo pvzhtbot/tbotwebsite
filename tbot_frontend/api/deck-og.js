@@ -19,6 +19,12 @@ const PAGE_METADATA = {
       "Browse the Tbot Plants vs. Zombies Heroes community deck database.",
     image: "https://cdn.pvzhtbot.com/art/airheadz/main_deck_banner.webp",
   },
+  "/decks": {
+    title: "All Decks - Tbot",
+    description:
+      "Browse all Plants vs. Zombies Heroes decks in one unified database, including Tbot, legacy, and public community decks.",
+    image: "https://cdn.pvzhtbot.com/art/airheadz/all_deck_banner.webp",
+  },
   "/cardinfo": {
     title: "Card Information - Tbot",
     description:

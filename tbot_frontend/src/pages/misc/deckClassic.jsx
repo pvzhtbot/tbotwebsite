@@ -40,6 +40,10 @@ const RULES = [
     description:
       "User-uploaded decks that have already been accepted into Tbot's official database cannot be selected. If one is selected, a reroll will occur.",
   },
+  {
+    title: "Decks That Won Last Month Cannot Be Selected",
+    description: "Wildtron can not be reselected to compete in the next Tbot deck classic since it won last month."
+  }
 ];
 
 function DeckClassic() {
@@ -270,7 +274,7 @@ function DeckClassic() {
 
           <p className="deck-classic-countdown">
             <time dateTime="2026-12-14T22:00:00Z">
-              December 14, 2026 at 9:00 AM EST
+              January 14, 2026 at 9:30 AM EST
             </time>
           </p>
 
@@ -280,7 +284,7 @@ function DeckClassic() {
           </p>
 
           <p>
-            You will have three weeks to upload any decks you want considered
+            You will have a month to upload any decks you want considered
             for the event.
           </p>
 

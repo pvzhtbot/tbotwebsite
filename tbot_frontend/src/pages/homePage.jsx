@@ -332,7 +332,18 @@ function HomePage() {
               </div>
             </div>
           </div>
-
+          <div className="quick-answer-card">
+            <div className="grave-content">
+              <h3>Tbot Deck Classic</h3>
+              <p>
+                Discover the monthly community event where randomly selected
+                public decks compete on ladder for the Tbot Deck Classic Winner title.
+              </p>
+              <div className="grave-links">
+                <Link to="/deckclassic">Learn About the Deck Classic</Link>
+              </div>
+            </div>
+          </div>
           <div className="quick-answer-card">
             <div className="grave-content">
               <h3>Where can I follow Tbot or chip in?</h3>

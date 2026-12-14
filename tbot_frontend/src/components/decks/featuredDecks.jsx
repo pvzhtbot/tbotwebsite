@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { API_BASE_URL } from "../../utils/api";
 import DeckCard from "../modals/deckComponent.jsx";
 import CardModal from "../modals/cardModal.jsx";
@@ -206,25 +205,20 @@ function FeaturedDecks() {
           />
         </div>
       )}
-      {featured_public_deck && (
+     {featured_public_deck && (
         <div className="featured-deck-section">
           <h2>Tbot Deck Classic Winner</h2>
-
-          <div className="quick-answer-card">
-            <div className="grave-content">
-              <h3>Tbot Deck Classic</h3>
-
-              <p>
-                The Tbot Deck Classic winner will be determined/announced on
-                December 14th. You can read more about this event and how to
-                enter below.
-              </p>
-
-              <div className="grave-links">
-                <Link to="/deckclassic">Learn About the Tbot Deck Classic</Link>
-              </div>
-            </div>
-          </div>
+          <DeckCard
+            decklist={featured_public_deck}
+            isUserDeck
+            profileSlug={featured_public_deck.profile_slug}
+            profileIsPublic={featured_public_deck.profile_is_public ?? true}
+            autoOpen={false}
+            featuredLink={{
+              label: "View More Decks",
+              href: "/decks",
+            }}
+          />
         </div>
       )}
       {eventCardDetails && (

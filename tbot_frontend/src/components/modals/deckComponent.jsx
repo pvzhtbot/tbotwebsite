@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { API_BASE_URL } from "../../utils/api";
-
+import ShareDeckPermissionsModal from "../modals/shareDeckPermissionsModal";
 import {
   getHeroColors,
   getImageUrl,
@@ -143,6 +143,7 @@ function DeckCard({
   savedDeckTab = false,
   hideShare = false,
   versionSource,
+  isOwner: isOwnerProp,
   hidePublicProfile = false,
   showSource = false,
   canManageVersions: canManageVersionsProp = false,
@@ -150,7 +151,14 @@ function DeckCard({
   const deck = decklist ?? {};
 
   const isAdmin = admin || adminMode;
-  const canManageVersions = isAdmin || (isUserDeck && canManageVersionsProp);
+
+  const isOwner = isOwnerProp ?? isAdmin;
+
+  const canEditDeck =
+    isAdmin || (isUserDeck && (isOwner || deck.is_collaborator));
+
+  const canManageVersions =
+    isAdmin || (isUserDeck && canManageVersionsProp && canEditDeck);
 
   const [heroColor1, heroColor2] = getHeroColors(deck.hero);
 
@@ -187,7 +195,7 @@ function DeckCard({
   const [editing, setEditing] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [copied, setCopied] = useState(false);
-
+  const [sharePermissionsOpen, setSharePermissionsOpen] = useState(false);
   const [editImageFile, setEditImageFile] = useState(null);
   const [editImagePreview, setEditImagePreview] = useState("");
   const [editImgError, setEditImgError] = useState(false);
@@ -454,7 +462,7 @@ function DeckCard({
   const isSaving = editSavingLocal || editSaving;
 
   const startEditing = () => {
-    if (!isAdmin || isSaving) return;
+    if (!canEditDeck || isSaving) return;
 
     setEditImageFile(null);
     setEditImagePreview(deck.image ?? "");
@@ -677,6 +685,9 @@ function DeckCard({
         handleEditImageFileChange={handleEditImageFileChange}
         isSaving={isSaving}
         isAdmin={isAdmin}
+        canEditDeck={canEditDeck}
+        isOwner={isOwner}
+        onSharePermissions={() => setSharePermissionsOpen(true)}
         canManageVersions={canManageVersions}
         copied={copied}
         showDeckBuilderProfile={decklists && !deckbuilder}
@@ -736,6 +747,11 @@ function DeckCard({
         }
         versionDeckId={versionDeckId}
         resetHistoricalEditImageState={resetHistoricalEditImageState}
+      />
+      <ShareDeckPermissionsModal
+        open={sharePermissionsOpen}
+        deckId={deckId}
+        onClose={() => setSharePermissionsOpen(false)}
       />
     </>
   );

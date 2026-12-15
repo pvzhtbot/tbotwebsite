@@ -23,7 +23,7 @@ const NAVIGATION = [
   {
     label: "Decklists",
     links: [
-      {label: "All Decks", path: "/decks"},
+      { label: "All Decks", path: "/decks" },
       { label: "Tbot Decks", path: "/decklists" },
       { label: "Public Decks", path: "/publicdecks" },
       { label: "Legacy Decks", path: "/legacydecks" },
@@ -42,6 +42,7 @@ const NAVIGATION = [
     label: "Miscellaneous",
     links: [
       { label: "Deck Guidelines", path: "/deckguidelines" },
+      { label: "Deck Classic", path: "/deckclassic" },
       {
         label: "Report a Bug",
         path: "/bugreport",

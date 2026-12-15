@@ -110,6 +110,7 @@ def serialize_version(version):
 
 
 
+
 def record_deck_version(
     snapshot,
     deck,
@@ -124,11 +125,28 @@ def record_deck_version(
             )
 
         deck_id = _get_deck_id(deck, source_type)
-        current = capture_deck_snapshot(deck, source_type)
-        changed_fields = get_changed_fields(snapshot, current)
 
-        if "cards" not in changed_fields:
+        current = capture_deck_snapshot(
+            deck,
+            source_type,
+        )
+
+        previous_cards = snapshot.get("cards")
+        current_cards = current.get("cards")
+
+        if previous_cards == current_cards:
+            logger.info(
+                "Skipping deck version: source=%s deck=%s "
+                "cards unchanged.",
+                source_type,
+                deck_id,
+            )
             return None
+
+        changed_fields = get_changed_fields(
+            snapshot,
+            current,
+        )
 
         with transaction.atomic():
             latest = (
@@ -171,6 +189,7 @@ def record_deck_version(
             raise
 
         return None
+
 
 def shift_versions_for_insert(source_type, deck_id, version_number):
     """Shift versions up to make room for a new version."""

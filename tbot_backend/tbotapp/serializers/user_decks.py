@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from ..models import UserDeck, UserProfile
+from ..models.user_deck_collaborators import UserDeckCollaborator
 
 
 class UserDeckSerializer(serializers.ModelSerializer):
@@ -8,6 +9,8 @@ class UserDeckSerializer(serializers.ModelSerializer):
     display_name = serializers.SerializerMethodField()
     profile_slug = serializers.SerializerMethodField()
     avatar = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+    is_collaborator = serializers.SerializerMethodField()
 
     inspiration = serializers.CharField(
         required=False,
@@ -34,6 +37,8 @@ class UserDeckSerializer(serializers.ModelSerializer):
             "display_name",
             "profile_slug",
             "avatar",
+            "is_owner",
+            "is_collaborator",
             "name",
             "hero",
             "side",
@@ -60,6 +65,8 @@ class UserDeckSerializer(serializers.ModelSerializer):
             "display_name",
             "profile_slug",
             "avatar",
+            "is_owner",
+            "is_collaborator",
             "created_at",
             "modified_at",
         ]
@@ -92,6 +99,28 @@ class UserDeckSerializer(serializers.ModelSerializer):
     def get_avatar(self, obj):
         profile = self._get_profile(obj)
         return (profile.avatar or "") if profile else ""
+
+    def get_is_owner(self, obj):
+        request_profile = self.context.get("profile")
+
+        return (
+            request_profile is not None
+            and str(obj.profile_id) == str(request_profile.id)
+        )
+
+    def get_is_collaborator(self, obj):
+        request_profile = self.context.get("profile")
+
+        if request_profile is None:
+            return False
+
+        if str(obj.profile_id) == str(request_profile.id):
+            return False
+
+        return UserDeckCollaborator.objects.filter(
+            deck_id=obj.id,
+            profile_id=request_profile.id,
+        ).exists()
 
     def _parse_card_line(self, line):
         if isinstance(line, str):

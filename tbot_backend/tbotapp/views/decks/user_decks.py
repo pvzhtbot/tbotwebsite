@@ -1,5 +1,7 @@
 import logging
+from django.db.models import Q
 
+from ...models.user_deck_collaborators import UserDeckCollaborator
 from django.db import DatabaseError
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -65,6 +67,7 @@ def get_current_profile(request):
     return profile, None
 
 
+
 @api_view(["GET"])
 def user_decks(request):
     profile, error = get_current_profile(request)
@@ -73,23 +76,48 @@ def user_decks(request):
         return error
 
     try:
+        collaborator_deck_ids = set(
+            UserDeckCollaborator.objects.filter(
+                profile_id=profile.id
+            ).values_list(
+                "deck_id",
+                flat=True,
+            )
+        )
+
         decks = (
             UserDeck.objects
             .filter(
-                profile_id=profile.id,
+                Q(profile_id=profile.id)
+                | Q(id__in=collaborator_deck_ids)
             )
             .order_by("-id")
         )
 
-        serializer = UserDeckSerializer(
+        serialized_decks = UserDeckSerializer(
             decks,
             many=True,
-        )
+            context={"profile": profile},
+        ).data
+
+        results = []
+
+        for deck, serialized in zip(decks, serialized_decks):
+            is_owner = str(deck.profile_id) == str(profile.id)
+            is_collaborator = deck.id in collaborator_deck_ids
+
+            results.append({
+                **dict(serialized),
+                "is_owner": is_owner,
+                "is_collaborator": is_collaborator,
+                "can_edit": is_owner or is_collaborator,
+            })
 
         return Response(
             {
                 "success": True,
-                "decks": serializer.data,
+                "decks": results,
+                "count": len(results),
             },
             status=status.HTTP_200_OK,
         )
@@ -114,6 +142,7 @@ def user_decks(request):
             payload,
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
 
 
 @api_view(["GET"])
@@ -342,7 +371,10 @@ def user_deck_create(request):
         if error:
             return error
 
-    serializer = UserDeckSerializer(deck)
+    serializer = UserDeckSerializer(
+    deck,
+    context={"profile": profile},
+)
 
     return Response(
         {
@@ -425,11 +457,12 @@ def _upload_user_deck_replacement_image(deck, image_file, update_data):
     return update_data, None
 
 
-def _validate_user_deck_update(deck, update_data):
+def _validate_user_deck_update(deck, update_data, profile):
     serializer = UserDeckSerializer(
         deck,
         data=update_data,
         partial=True,
+        context={"profile": profile},
     )
 
     if not serializer.is_valid():
@@ -482,13 +515,29 @@ def user_deck_update(request, deck_id):
     try:
         deck = UserDeck.objects.filter(
             id=deck_id,
-            profile_id=profile.id,
         ).first()
 
         if not deck:
             return Response(
                 {"error": DECK_ERROR},
                 status=status.HTTP_404_NOT_FOUND,
+            )
+
+        is_owner = str(deck.profile_id) == str(profile.id)
+
+        is_collaborator = (
+            UserDeckCollaborator.objects.filter(
+                deck_id=deck.id,
+                profile_id=profile.id,
+            ).exists()
+        )
+
+        if not is_owner and not is_collaborator:
+            return Response(
+                {
+                    "error": "You do not have permission to edit this deck."
+                },
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         snapshot = capture_deck_snapshot(
@@ -509,28 +558,33 @@ def user_deck_update(request, deck_id):
                 image_file,
                 update_data,
             )
+
             if error:
                 return error
 
         updated_deck, error = _validate_user_deck_update(
-            deck,
-            update_data,
-        )
+        deck,
+        update_data,
+        profile,
+    )
 
         if error:
             return error
 
         record_deck_version(
-    snapshot,
-    updated_deck,
-    "user_deck",
-    raise_errors=True,
-)
+            snapshot,
+            updated_deck,
+            "user_deck",
+            raise_errors=True,
+        )
 
         return Response(
             {
                 "success": True,
-                "deck": UserDeckSerializer(updated_deck).data,
+                "deck": UserDeckSerializer(
+                    updated_deck,
+                    context={"profile": profile},
+                ).data,
             },
             status=status.HTTP_200_OK,
         )

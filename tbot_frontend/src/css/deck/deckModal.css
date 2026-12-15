@@ -333,7 +333,8 @@
 .save-deck-btn,
 .deckbuilder-profile-btn,
 .creator-profile-btn,
-.featured-deck-link-btn {
+.featured-deck-link-btn,
+.share-edit-permissions-btn {
   --action-color: #8b949e;
   --action-hover: #aab3bd;
   --action-bg: rgb(139 148 158 / 10%);
@@ -361,6 +362,7 @@
   justify-content: center;
   text-align: center;
 }
+
 .featured-deck-link-btn {
   --action-color: #ffb86b;
   --action-hover: #ffd09b;
@@ -414,7 +416,18 @@
   box-shadow: 0 0 14px var(--action-bg);
   transform: translateY(-1px);
 }
+.share-edit-permissions-btn {
+  border: 1px solid #60a5fa;
+  background: #172f50;
+  color: #ffffff;
+  font-weight: 700;
+}
 
+.share-edit-permissions-btn:hover:not(:disabled) {
+  border-color: #93c5fd;
+  background: #244875;
+  color: #ffffff;
+}
 .share-btn:focus-visible,
 .download-btn:focus-visible,
 .suggest-deck-btn:focus-visible,

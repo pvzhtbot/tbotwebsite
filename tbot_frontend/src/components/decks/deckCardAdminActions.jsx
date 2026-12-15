@@ -1,10 +1,13 @@
+
 function DeckCardAdminActions({
   editing,
   isSaving,
+  isOwner = true,
   startEditing,
   handleDelete,
   cancelEditing,
   handleEditSave,
+  onSharePermissions,
 }) {
   return (
     <div className="admin-modal-actions">
@@ -19,14 +22,27 @@ function DeckCardAdminActions({
             Edit Deck
           </button>
 
-          <button
-            type="button"
-            className="admin-modal-delete"
-            onClick={handleDelete}
-            disabled={isSaving}
-          >
-            Delete Deck
-          </button>
+          {isOwner && (
+            <>
+              <button
+                type="button"
+                className="share-edit-permissions-btn"
+                onClick={onSharePermissions}
+                disabled={isSaving}
+              >
+                Share Editing Permissions
+              </button>
+
+              <button
+                type="button"
+                className="admin-modal-delete"
+                onClick={handleDelete}
+                disabled={isSaving}
+              >
+                Delete Deck
+              </button>
+            </>
+          )}
         </>
       ) : (
         <>
@@ -45,9 +61,7 @@ function DeckCardAdminActions({
             onClick={handleEditSave}
             disabled={isSaving}
           >
-            {isSaving
-              ? "Saving..."
-              : "Save Changes"}
+            {isSaving ? "Saving..." : "Save Changes"}
           </button>
         </>
       )}

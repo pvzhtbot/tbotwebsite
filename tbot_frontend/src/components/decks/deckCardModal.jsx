@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getCardSparkCost } from "../../utils/deckCost";
 import { normalizeCardName } from "../../utils/deckFilters";
 import AddDeckModal from "../modals/addDeckModal.jsx";
+
 import EditDeckModal from "../modals/editDeckModal.jsx";
 import DeckCardActions from "../decks/deckCardActions.jsx";
 import DeckSuggestMessage from "../decks/deckSuggestMessage.jsx";
@@ -230,6 +231,7 @@ function DeckImagePanel(props) {
     handleEditImageFileChange,
     isSaving,
     isAdmin,
+    canEditDeck,
     canManageVersions,
     copied,
     handleShare,
@@ -252,6 +254,8 @@ function DeckImagePanel(props) {
     handleDelete,
     cancelEditing,
     handleEditSave,
+    isOwner,
+    onSharePermissions,
     viewingOldVersion,
     startHistoricalEditing,
     handleDeleteHistoricalVersion,
@@ -316,10 +320,11 @@ function DeckImagePanel(props) {
         <p className="saved-deck-message">{saveMessage}</p>
       )}
 
-      {(isAdmin || (canManageVersions && viewingOldVersion)) && (
+      {(canEditDeck || isAdmin || (canManageVersions && viewingOldVersion)) && (
         <DeckCardAdminActions
           editing={editing}
           isSaving={isSaving}
+          isOwner={isOwner}
           startEditing={
             viewingOldVersion ? startHistoricalEditing : startEditing
           }
@@ -332,6 +337,7 @@ function DeckImagePanel(props) {
           handleEditSave={
             viewingOldVersion ? handleSaveHistoricalVersion : handleEditSave
           }
+          onSharePermissions={onSharePermissions}
         />
       )}
     </div>
@@ -708,7 +714,10 @@ function DeckCardModal(props) {
     resetHistoricalEditImageState,
     isSaving,
     isAdmin,
+    canEditDeck = false,
     canManageVersions = false,
+    isOwner = true,
+    onSharePermissions,
     copied,
     handleShare,
     showSuggestDeck,
@@ -1212,6 +1221,7 @@ function DeckCardModal(props) {
                 handleEditImageFileChange={displayedEditImageChange}
                 isSaving={isSaving || versionActionLoading}
                 isAdmin={isAdmin}
+                canEditDeck={canEditDeck}
                 featuredLink={featuredLink}
                 copied={copied}
                 handleShare={() =>
@@ -1225,6 +1235,8 @@ function DeckCardModal(props) {
                 deckHasImage={Boolean(
                   viewingOldVersion ? displayDeck.image : deckHasImage,
                 )}
+                isOwner={isOwner}
+                onSharePermissions={onSharePermissions}
                 handleDownload={
                   viewingOldVersion
                     ? handleDownloadDisplayedDeck

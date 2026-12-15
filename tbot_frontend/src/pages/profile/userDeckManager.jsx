@@ -714,6 +714,7 @@ function UserDeckManager() {
                   decklist={deck}
                   admin
                   isUserDeck
+                  isOwner={deck.is_owner === true}
                   versionSource="user_deck"
                   canManageVersions
                   allCards={allCards}

@@ -9,5 +9,5 @@ from .site_updates import SiteUpdate
 from .saved_decks import SavedDeck
 from .deck_versions import DeckVersion
 from .custom_status import CustomStatus
-
+from .user_deck_collaborators import UserDeckCollaborator
 from .featured_decks import DeckOfWeekSelection

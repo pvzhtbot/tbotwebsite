@@ -52,6 +52,15 @@ def get_current_profile(request):
             status=status.HTTP_404_NOT_FOUND,
         )
 
+    if "avatar" in discord_user:
+        discord_avatar = str(
+            discord_user.get("avatar") or ""
+        ).strip()
+
+        if profile.avatar != discord_avatar:
+            profile.avatar = discord_avatar
+            profile.save(update_fields=["avatar"])
+
     return profile, None
 
 

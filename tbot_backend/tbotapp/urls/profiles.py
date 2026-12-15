@@ -8,7 +8,11 @@ from ..views.profile import (
     public_profile_decks,
     public_profiles,
 )
-
+from ..views.user_deck_collaborators import (
+    search_collaborator_users,
+    user_deck_collaborators,
+    remove_user_deck_collaborator,
+)
 
 urlpatterns = [
     path(
@@ -41,4 +45,19 @@ urlpatterns = [
         public_profile_decks,
         name="public_profile_decks",
     ),
+    path(
+    "user-decks/users/search/",
+    search_collaborator_users,
+    name="search_collaborator_users",
+),
+    path(
+    "user-decks/<int:deck_id>/collaborators/",
+    user_deck_collaborators,
+    name="user_deck_collaborators",
+),
+    path(
+    "user-decks/<int:deck_id>/collaborators/<int:profile_id>/",
+    remove_user_deck_collaborator,
+    name="remove_user_deck_collaborator",
+),
 ]

@@ -206,7 +206,7 @@ def _refresh_discord_user(request, discord_id, profile):
         or username
         or f"discord_{discord_id}"
     )
-    avatar = data.get("avatar") or None
+    avatar = str(data.get("avatar") or "").strip() or None
 
     request.session.update({
         "discord_id": discord_id,
@@ -265,8 +265,8 @@ def _get_session_discord_user(request, discord_id, profile):
     global_name = global_name or username or f"discord_{discord_id}"
 
     avatar = (
-        (profile.avatar if profile else "")
-        or request.session.get("discord_avatar")
+        request.session.get("discord_avatar")
+        or (profile.avatar if profile else "")
         or ""
     )
 

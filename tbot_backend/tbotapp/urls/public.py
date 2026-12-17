@@ -34,7 +34,7 @@ from ..views.custom_status import random_custom_status
 from ..views.decks.featured_decks import homepage_featured_decks
 urlpatterns = [
     path(
-        "decks/",
+        "decklists/",
         decklists,
         name="decklists",
     ),

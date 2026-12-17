@@ -150,7 +150,7 @@ function DecklistsPage() {
 
     const fetchDecks = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/decks/`, {
+        const response = await fetch(`${API_BASE_URL}/tbotapp/decklists/`, {
           method: "GET",
           headers: {
             Accept: "application/json",

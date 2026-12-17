@@ -280,7 +280,7 @@ function DeckCardActions({
       setPublishedDeckLoadFailed(false);
 
       try {
-        const response = await fetch(`${API_BASE_URL}/tbotapp/decklists/`);
+        const response = await fetch(`${API_BASE_URL}/tbotapp/decks/`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();

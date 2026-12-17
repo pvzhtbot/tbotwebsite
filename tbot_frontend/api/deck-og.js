@@ -832,7 +832,7 @@ async function resolvePublicDeckMetadata(query, fallbackPath = "/publicdecks") {
   }
 
   const [regularData, communityData] = await Promise.all([
-    fetchAllJson(`${API}/tbotapp/decklists/`),
+    fetchAllJson(`${API}/tbotapp/decks/`),
     fetchAllJson(`${API}/tbotapp/community-decks/`),
   ]);
 

@@ -53,7 +53,7 @@ function Footer({ credits }) {
           © {year} Tbot. All rights reserved. Web page designed and coded by{" "}
           <span className="footer-highlight">Tbone</span>.
           <br />
-          Credit to <span className="footer-highlight">Flowerr</span> on Discord for footer, homepage, card explanations backgrounds and to <span className="footer-highlight">LumpyMilkTea </span> for the Grinch Tbot Icon. 
+          Credit to <span className="footer-highlight">Flowerr</span> on Discord for footer, homepage, card explanations backgrounds and the Doctor Doom Tbot Icon. 
           <br />
           Credit to <span className="footer-highlight">AirheadZ</span> for banners on the following pages: Decks, Decklists, Legacy Decks, Public Decks and Card Info
         </p>

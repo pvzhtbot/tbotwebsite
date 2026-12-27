@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 const SITE_URL = "https://pvzhtbot.com";
 const DEFAULT_IMAGE =
-  "https://cdn.pvzhtbot.com/art/flowerr/santa_swab.webp";
+  "https://cdn.pvzhtbot.com/art/lumpymilktea/newyears.webp";
 
 function Seo({
   title = "Tbot - Plants vs. Zombies Heroes Database, Decks & More",

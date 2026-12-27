@@ -186,7 +186,7 @@ function Navbar() {
       <div className="navbar-inner">
         <Link to="/" className="navbar-logo" onClick={closeMenus}>
           <img
-            src="https://cdn.pvzhtbot.com/art/flowerr/santa_swab.webp"
+            src="https://cdn.pvzhtbot.com/art/lumpymilktea/newyears.webp"
             alt="Tbot"
             className="navbar-logo-image"
             decoding="async"
